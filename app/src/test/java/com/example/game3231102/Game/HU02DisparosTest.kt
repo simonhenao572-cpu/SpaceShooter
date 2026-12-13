@@ -18,6 +18,7 @@ class HU02DisparosTest {
     private fun managerListo(width: Float = 1080f, height: Float = 1920f): GameManager {
         val manager = GameManager()
         manager.onCanvasSizeChanged(width, height)
+        manager.startGame() // desde la HU-04 la partida empieza en el menú
         return manager
     }
 

@@ -34,6 +34,9 @@ object GameConstants {
     const val EXPLOSION_DURATION_MS = 400L
     const val EXPLOSION_MAX_RADIUS = 40f
 
-    // Partida
+    // Partida (HU-04)
     const val INITIAL_LIVES = 3
+    const val INVULNERABILITY_MS = 1500L
+    const val INVULNERABILITY_BLINK_MS = 100L
+    const val ENEMIES_TO_WIN = 25
 }

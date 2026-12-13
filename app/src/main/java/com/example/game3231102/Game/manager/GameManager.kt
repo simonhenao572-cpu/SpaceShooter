@@ -10,6 +10,7 @@ import com.example.game3231102.Game.controller.PlayerController
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
+import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.model.Player
 import com.example.game3231102.Game.utils.GameConstants
 
@@ -17,8 +18,8 @@ import com.example.game3231102.Game.utils.GameConstants
  * Coordina la lógica general de la partida.
  *
  * GameScreen solo le avisa lo que pasa (cambió el tamaño de la pantalla,
- * el jugador arrastró el dedo, pasó un frame) y GameManager decide qué
- * hacer usando los controladores. El resultado queda en [state].
+ * el jugador arrastró el dedo, tocó un botón, pasó un frame) y GameManager
+ * decide qué hacer usando los controladores. El resultado queda en [state].
  */
 class GameManager(
     private val playerController: PlayerController = PlayerController(),
@@ -36,19 +37,16 @@ class GameManager(
     private var timeSinceLastShotMs = GameConstants.FIRE_COOLDOWN_MS
     private var timeSinceLastAutoShotMs = 0L
 
+    // ---------------------------------------------------------------------
+    // Pantalla y controles
+    // ---------------------------------------------------------------------
+
     /** Se llama cuando el Canvas se mide o cambia de tamaño. */
     fun onCanvasSizeChanged(width: Float, height: Float) {
         val current = state
-        val player = current.player ?: Player()
-        val positionedPlayer = if (current.player == null) {
-            // Primera vez: la nave aparece centrada abajo.
-            playerController.moveTo(
-                player = player,
-                x = (width - player.width) / 2f,
-                y = height - player.height - GameConstants.PLAYER_BOTTOM_MARGIN,
-                canvasWidth = width,
-                canvasHeight = height
-            )
+        val player = current.player
+        val positionedPlayer = if (player == null) {
+            initialPlayer(width, height)
         } else {
             // Si la pantalla cambia (por ejemplo al girar), la nave sigue dentro.
             playerController.moveTo(player, player.x, player.y, width, height)
@@ -63,6 +61,7 @@ class GameManager(
     /** Se llama cuando el jugador arrastra el dedo. */
     fun onPlayerDrag(dragX: Float, dragY: Float) {
         val current = state
+        if (current.status != GameStatus.PLAYING) return
         val player = current.player ?: return
         state = current.copy(
             player = playerController.moveBy(
@@ -78,12 +77,12 @@ class GameManager(
 
     /**
      * Dispara un proyectil desde la nave (botón táctil).
-     * Devuelve false si todavía no pasó el tiempo mínimo entre disparos.
+     * Devuelve false si no se está jugando o si no pasó el tiempo mínimo entre disparos.
      */
     fun shoot(): Boolean {
         val current = state
+        if (current.status != GameStatus.PLAYING || !current.isReady) return false
         val player = current.player ?: return false
-        if (!current.isReady) return false
         if (timeSinceLastShotMs < GameConstants.FIRE_COOLDOWN_MS) return false
 
         timeSinceLastShotMs = 0L
@@ -106,12 +105,54 @@ class GameManager(
         )
     }
 
+    // ---------------------------------------------------------------------
+    // Estados de la partida (HU-04)
+    // ---------------------------------------------------------------------
+
+    /** Empieza una partida nueva desde el menú, Game Over o Victoria. */
+    fun startGame() {
+        resetGame()
+        state = state.copy(status = GameStatus.PLAYING)
+    }
+
+    /** Detiene temporalmente la partida (T06). */
+    fun pause() {
+        if (state.status == GameStatus.PLAYING) {
+            state = state.copy(status = GameStatus.PAUSED)
+        }
+    }
+
+    /** Continúa la partida pausada. */
+    fun resume() {
+        if (state.status == GameStatus.PAUSED) {
+            state = state.copy(status = GameStatus.PLAYING)
+        }
+    }
+
+    fun togglePause() {
+        if (state.status == GameStatus.PAUSED) resume() else pause()
+    }
+
+    /** Reinicia posición, enemigos, proyectiles, vidas y puntuación (T07). */
+    fun restart() = startGame()
+
+    /** Vuelve a la pantalla de inicio. */
+    fun goToMenu() {
+        resetGame()
+        state = state.copy(status = GameStatus.MENU)
+    }
+
+    // ---------------------------------------------------------------------
+    // Bucle del juego
+    // ---------------------------------------------------------------------
+
     /**
-     * Avanza la partida un paso: mueve enemigos y proyectiles, quita los que
-     * salieron, genera enemigos y dispara solo si está activo el modo automático.
+     * Avanza la partida un paso: mueve enemigos y proyectiles, detecta
+     * colisiones, descuenta vidas y decide si la partida terminó.
+     * Si la partida no está en PLAYING no hace nada (así funciona la pausa).
      */
     fun update(elapsedMs: Long) {
-        if (!state.isReady) return
+        if (!state.isReady || state.status != GameStatus.PLAYING) return
 
         timeSinceLastShotMs += elapsedMs
         if (state.autoFire) {
@@ -142,6 +183,17 @@ class GameManager(
         }
         var enemies = hits.remainingEnemies - enemiesOnPlayer.toSet()
 
+        // HU-04: vidas e invulnerabilidad.
+        // Aunque varios enemigos toquen la nave en el mismo frame se pierde UNA vida,
+        // y durante la invulnerabilidad no se pierden más.
+        var invulnerableMs = (current.invulnerableMs - elapsedMs).coerceAtLeast(0L)
+        var lives = current.lives
+        val validHit = enemiesOnPlayer.isNotEmpty() && invulnerableMs == 0L
+        if (validHit) {
+            lives -= 1
+            invulnerableMs = GameConstants.INVULNERABILITY_MS
+        }
+
         // Explosiones: envejecen, se quitan las terminadas y se agregan las nuevas.
         val explosions = current.explosions
             .map { it.copy(ageMs = it.ageMs + elapsedMs) }
@@ -154,12 +206,56 @@ class GameManager(
             enemies = enemies + enemyController.createEnemy(current.canvasWidth)
         }
 
+        val enemiesDestroyed = current.enemiesDestroyed + hits.destroyedEnemies.size
+
+        // HU-04 T05 y T09: derrota y victoria
+        val status = when {
+            lives <= 0 -> GameStatus.GAME_OVER
+            enemiesDestroyed >= GameConstants.ENEMIES_TO_WIN -> GameStatus.VICTORY
+            else -> GameStatus.PLAYING
+        }
+
         state = current.copy(
             enemies = enemies,
             bullets = hits.remainingBullets,
             explosions = explosions,
-            enemiesDestroyed = current.enemiesDestroyed + hits.destroyedEnemies.size,
-            playerHits = current.playerHits + enemiesOnPlayer.size
+            enemiesDestroyed = enemiesDestroyed,
+            playerHits = current.playerHits + if (validHit) 1 else 0,
+            lives = lives.coerceAtLeast(0),
+            invulnerableMs = invulnerableMs,
+            status = status
+        )
+    }
+
+    // ---------------------------------------------------------------------
+    // Auxiliares
+    // ---------------------------------------------------------------------
+
+    /** Deja la partida como nueva, conservando el tamaño de pantalla y la configuración. */
+    private fun resetGame() {
+        val current = state
+        timeSinceLastSpawnMs = 0L
+        timeSinceLastShotMs = GameConstants.FIRE_COOLDOWN_MS
+        timeSinceLastAutoShotMs = 0L
+        state = GameState(
+            canvasWidth = current.canvasWidth,
+            canvasHeight = current.canvasHeight,
+            player = if (current.isReady) initialPlayer(current.canvasWidth, current.canvasHeight) else null,
+            bulletSpeed = current.bulletSpeed,
+            autoFire = current.autoFire,
+            status = current.status
+        )
+    }
+
+    /** Nave centrada en la parte inferior. */
+    private fun initialPlayer(width: Float, height: Float): Player {
+        val player = Player()
+        return playerController.moveTo(
+            player = player,
+            x = (width - player.width) / 2f,
+            y = height - player.height - GameConstants.PLAYER_BOTTOM_MARGIN,
+            canvasWidth = width,
+            canvasHeight = height
         )
     }
 

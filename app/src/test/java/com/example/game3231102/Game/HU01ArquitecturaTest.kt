@@ -67,6 +67,7 @@ class HU01ArquitecturaTest {
     fun seGeneraUnEnemigoCadaIntervalo() {
         val manager = GameManager()
         manager.onCanvasSizeChanged(width, height)
+        manager.startGame() // desde la HU-04 la partida empieza en el menú
 
         manager.update(GameConstants.ENEMY_SPAWN_INTERVAL_MS - 1)
         assertEquals(0, manager.state.enemies.size)

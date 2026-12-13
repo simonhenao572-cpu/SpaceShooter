@@ -20,8 +20,12 @@ data class GameState(
     val autoFire: Boolean = false,
     val score: Int = 0,
     val lives: Int = GameConstants.INITIAL_LIVES,
-    val status: GameStatus = GameStatus.PLAYING
+    val invulnerableMs: Long = 0L,
+    val status: GameStatus = GameStatus.MENU
 ) {
+    /** La nave está protegida justo después de recibir daño (HU-04 T04). */
+    val isInvulnerable: Boolean get() = invulnerableMs > 0L
+
     /** El área de juego ya tiene tamaño cuando el Canvas se midió. */
     val isReady: Boolean get() = canvasWidth > 0f && canvasHeight > 0f
 }

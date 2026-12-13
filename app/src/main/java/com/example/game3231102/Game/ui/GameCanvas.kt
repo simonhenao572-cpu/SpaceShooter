@@ -49,7 +49,10 @@ fun GameCanvas(
             }
     ) {
         drawRect(color = Color.Black, size = size)
-        state.player?.let { drawPlayer(it) }
+        // Mientras es invulnerable la nave parpadea (HU-04 T04).
+        val blinkOff = state.isInvulnerable &&
+            (state.invulnerableMs / GameConstants.INVULNERABILITY_BLINK_MS) % 2L == 0L
+        state.player?.let { if (!blinkOff) drawPlayer(it) }
         state.enemies.forEach { drawEnemy(it) }
         state.bullets.forEach { drawBullet(it) }
         state.explosions.forEach { drawExplosion(it) }

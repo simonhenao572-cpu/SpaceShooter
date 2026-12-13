@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.game3231102.Game.manager.GameManager
+import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -57,13 +58,32 @@ fun GameScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
                 color = Color.White
             )
-            // Contadores de colisiones (HU-03)
+            // Vidas y contadores (HU-03 y HU-04)
             Text(
-                text = "Destruidos: ${state.enemiesDestroyed}\nImpactos recibidos: ${state.playerHits}",
+                text = "Vidas: ${"♥".repeat(state.lives)}\nDestruidos: ${state.enemiesDestroyed}/${GameConstants.ENEMIES_TO_WIN}",
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = 24.dp),
                 color = Color.White
+            )
+            // Botón de pausa (HU-04 T06)
+            if (state.status == GameStatus.PLAYING) {
+                OutlinedButton(
+                    onClick = gameManager::pause,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                ) {
+                    Text("II", color = Color.White)
+                }
+            }
+            // Menú, pausa, Game Over y victoria (HU-04 T08 y T09)
+            GameOverlay(
+                state = state,
+                onStart = gameManager::startGame,
+                onResume = gameManager::resume,
+                onRestart = gameManager::restart,
+                onMenu = gameManager::goToMenu
             )
         }
 
