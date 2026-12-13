@@ -169,7 +169,7 @@ class HU04VidasEstadosTest {
         manager.toggleAutoFire()
         var frames = 0
         // "Piloto automático": la nave se coloca debajo del enemigo más bajo y dispara sola.
-        while (manager.state.status == GameStatus.PLAYING && frames < 20_000) {
+        while (manager.state.status == GameStatus.PLAYING && frames < 40_000) {
             val player = manager.state.player!!
             val target = manager.state.enemies.maxByOrNull { it.y }
             if (target != null) {
@@ -180,6 +180,8 @@ class HU04VidasEstadosTest {
             frames++
         }
         assertEquals(GameStatus.VICTORY, manager.state.status)
-        assertTrue(manager.state.enemiesDestroyed >= GameConstants.ENEMIES_TO_WIN)
+        // Desde la HU-07 se gana al superar el último nivel
+        val ultimo = manager.levelManager.levels.last()
+        assertTrue(manager.state.score.current >= ultimo.scoreToComplete)
     }
 }

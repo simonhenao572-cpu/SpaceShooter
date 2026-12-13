@@ -27,7 +27,8 @@ class GameManager(
     private val enemyController: EnemyController = EnemyController(),
     private val bulletController: BulletController = BulletController(),
     private val collisionController: CollisionController = CollisionController(),
-    private val scoreController: ScoreController = ScoreController()
+    private val scoreController: ScoreController = ScoreController(),
+    val levelManager: LevelManager = LevelManager()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -114,7 +115,10 @@ class GameManager(
     /** Empieza una partida nueva desde el menú, Game Over o Victoria. */
     fun startGame() {
         resetGame()
-        state = state.copy(status = GameStatus.PLAYING)
+        state = state.copy(
+            status = GameStatus.PLAYING,
+            levelBannerMs = GameConstants.LEVEL_BANNER_MS
+        )
     }
 
     /** Detiene temporalmente la partida (T06). */
@@ -203,23 +207,40 @@ class GameManager(
             .filterNot { it.isFinished } +
             (hits.destroyedEnemies + enemiesOnPlayer).map { explosionAt(it) }
 
+        // HU-07: la frecuencia y el tipo de enemigos dependen del nivel
+        val levelConfig = levelManager.levelConfig(current.level)
         timeSinceLastSpawnMs += elapsedMs
-        if (timeSinceLastSpawnMs >= GameConstants.ENEMY_SPAWN_INTERVAL_MS) {
+        if (timeSinceLastSpawnMs >= levelConfig.spawnIntervalMs) {
             timeSinceLastSpawnMs = 0L
-            enemies = enemies + enemyController.createEnemy(current.canvasWidth)
+            enemies = enemies + enemyController.createEnemy(current.canvasWidth, levelConfig)
         }
 
         val enemiesDestroyed = current.enemiesDestroyed + hits.destroyedEnemies.size
 
-        // HU-04 T05 y T09: derrota y victoria
+        // HU-05: puntos por enemigo destruido
+        var score = scoreController.addPointsFor(current.score, hits.destroyedEnemies)
+
+        // HU-07: avance de nivel
+        var level = current.level
+        var levelBannerMs = (current.levelBannerMs - elapsedMs).coerceAtLeast(0L)
+        var levelsCompleted = false
+        if (lives > 0 && levelManager.isLevelCompleted(level, score.current)) {
+            if (levelManager.isLastLevel(level)) {
+                levelsCompleted = true
+            } else {
+                level += 1
+                levelBannerMs = GameConstants.LEVEL_BANNER_MS
+            }
+        }
+
+        // HU-04 T05 y T09: derrota y victoria (ganar = superar el último nivel)
         val status = when {
             lives <= 0 -> GameStatus.GAME_OVER
-            enemiesDestroyed >= GameConstants.ENEMIES_TO_WIN -> GameStatus.VICTORY
+            levelsCompleted -> GameStatus.VICTORY
             else -> GameStatus.PLAYING
         }
 
-        // HU-05: puntos por enemigo destruido y registro del resultado al terminar
-        var score = scoreController.addPointsFor(current.score, hits.destroyedEnemies)
+        // HU-05: registro del resultado al terminar
         if (status != GameStatus.PLAYING) {
             score = scoreController.registerFinalScore(score)
         }
@@ -233,6 +254,8 @@ class GameManager(
             lives = lives.coerceAtLeast(0),
             invulnerableMs = invulnerableMs,
             score = score,
+            level = level,
+            levelBannerMs = levelBannerMs,
             status = status
         )
     }

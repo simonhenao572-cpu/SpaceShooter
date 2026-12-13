@@ -21,6 +21,9 @@ data class GameState(
     val score: Score = Score(),
     val lives: Int = GameConstants.INITIAL_LIVES,
     val invulnerableMs: Long = 0L,
+    val level: Int = 1,
+    /** Tiempo restante del aviso "NIVEL X" en pantalla (HU-07 T06). */
+    val levelBannerMs: Long = 0L,
     val status: GameStatus = GameStatus.MENU
 ) {
     /** La nave está protegida justo después de recibir daño (HU-04 T04). */

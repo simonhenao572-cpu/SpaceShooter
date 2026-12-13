@@ -1,6 +1,7 @@
 package com.example.game3231102.Game.controller
 
 import com.example.game3231102.Game.model.Enemy
+import com.example.game3231102.Game.model.Level
 import com.example.game3231102.Game.model.MovementPattern
 import com.example.game3231102.Game.model.Player
 
@@ -14,6 +15,10 @@ class EnemyController(
 
     /** Crea un enemigo aleatorio arriba de la pantalla (usa EnemyFactory). */
     fun createEnemy(canvasWidth: Float): Enemy = factory.createRandom(canvasWidth)
+
+    /** Crea un enemigo con las reglas del nivel actual (HU-07). */
+    fun createEnemy(canvasWidth: Float, level: Level): Enemy =
+        factory.createRandom(canvasWidth, level.spawnTable, level.enemySpeedMultiplier)
 
     /** Mueve un enemigo hacia abajo (movimiento vertical simple). */
     fun moveEnemy(enemy: Enemy, speed: Float): Enemy {

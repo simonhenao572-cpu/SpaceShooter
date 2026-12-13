@@ -6,30 +6,39 @@ import kotlin.random.Random
 
 /**
  * Centraliza la creación de enemigos (HU-06 T08) y decide qué tipo aparece
- * según una tabla de probabilidades (T09). La HU-07 cambia la tabla por nivel.
+ * según una tabla de probabilidades (HU-06 T09). Desde la HU-07 cada nivel
+ * entrega su propia tabla y un multiplicador de velocidad.
+ *
+ * @param spawnTable si se indica, se usa SIEMPRE esta tabla (útil en pruebas);
+ *                   si es null, se usa la tabla del nivel.
  */
 class EnemyFactory(
     private val random: Random = Random.Default,
-    var spawnTable: Map<EnemyType, Int> = DEFAULT_SPAWN_TABLE
+    private val spawnTable: Map<EnemyType, Int>? = null
 ) {
 
     /** Crea un enemigo del tipo indicado arriba de la pantalla, siempre dentro del ancho. */
-    fun create(type: EnemyType, canvasWidth: Float): Enemy {
+    fun create(type: EnemyType, canvasWidth: Float, speedMultiplier: Float = 1f): Enemy {
         val maxX = (canvasWidth - type.width).coerceAtLeast(0f)
         val direction = if (random.nextBoolean()) 1f else -1f
         return Enemy(
             x = random.nextFloat() * maxX,
             y = 0f,
             type = type,
-            vx = type.horizontalSpeed * direction
+            speed = type.speed * speedMultiplier,
+            vx = type.horizontalSpeed * speedMultiplier * direction
         )
     }
 
-    /** Elige un tipo al azar respetando los pesos de [spawnTable] y lo crea. */
-    fun createRandom(canvasWidth: Float): Enemy = create(randomType(), canvasWidth)
+    /** Elige un tipo al azar respetando los pesos y lo crea. */
+    fun createRandom(
+        canvasWidth: Float,
+        levelTable: Map<EnemyType, Int> = DEFAULT_SPAWN_TABLE,
+        speedMultiplier: Float = 1f
+    ): Enemy = create(randomType(levelTable), canvasWidth, speedMultiplier)
 
-    fun randomType(): EnemyType {
-        val entries = spawnTable.filterValues { it > 0 }
+    fun randomType(levelTable: Map<EnemyType, Int> = DEFAULT_SPAWN_TABLE): EnemyType {
+        val entries = (spawnTable ?: levelTable).filterValues { it > 0 }
         require(entries.isNotEmpty()) { "La tabla de aparición no puede estar vacía" }
         var roll = random.nextInt(entries.values.sum())
         for ((type, weight) in entries) {

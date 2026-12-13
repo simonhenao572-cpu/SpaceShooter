@@ -37,7 +37,9 @@ object GameConstants {
     const val INITIAL_LIVES = 3
     const val INVULNERABILITY_MS = 1500L
     const val INVULNERABILITY_BLINK_MS = 100L
-    const val ENEMIES_TO_WIN = 25
+
+    // Niveles (HU-07): la configuración de cada nivel está en LevelManager
+    const val LEVEL_BANNER_MS = 2000L
 
     // Puntuación (HU-05)
     const val RANKING_SIZE = 5

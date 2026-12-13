@@ -30,6 +30,7 @@ import com.example.game3231102.Game.utils.GameConstants
 @Composable
 fun GameOverlay(
     state: GameState,
+    levelCount: Int,
     onStart: () -> Unit,
     onResume: () -> Unit,
     onRestart: () -> Unit,
@@ -41,7 +42,7 @@ fun GameOverlay(
         GameStatus.MENU -> OverlayPanel(
             title = "SPACE SHOOTER",
             titleColor = Color.Cyan,
-            message = "Destruye ${GameConstants.ENEMIES_TO_WIN} enemigos para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
+            message = "Supera ${levelCount} niveles para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
             ranking = state.score.ranking,
             primaryText = "JUGAR",
             onPrimary = onStart,
@@ -146,6 +147,7 @@ private fun OverlayPanel(
 private fun finalMessage(state: GameState): String {
     val score = state.score
     val base = "Puntuación: ${score.lastFinal ?: score.current}\n" +
+        "Nivel alcanzado: ${state.level}\n" +
         "Enemigos destruidos: ${state.enemiesDestroyed}\n" +
         "Récord: ${score.best}"
     return if (score.isNewRecord) "$base\n¡NUEVO RÉCORD!" else base

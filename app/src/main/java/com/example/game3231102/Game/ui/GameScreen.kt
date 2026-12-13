@@ -18,7 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
@@ -62,7 +64,8 @@ fun GameScreen(
             Text(
                 text = "Vidas: ${"♥".repeat(state.lives)}\n" +
                     "Puntos: ${state.score.current}   Récord: ${state.score.best}\n" +
-                    "Destruidos: ${state.enemiesDestroyed}/${GameConstants.ENEMIES_TO_WIN}",
+                    "Nivel ${state.level}: ${state.score.current}/" +
+                    "${gameManager.levelManager.levelConfig(state.level).scoreToComplete} pts",
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = 24.dp),
@@ -80,8 +83,19 @@ fun GameScreen(
                 }
             }
             // Menú, pausa, Game Over y victoria (HU-04 T08 y T09)
+            // Aviso de nivel (HU-07 T06)
+            if (state.status == GameStatus.PLAYING && state.levelBannerMs > 0L) {
+                Text(
+                    text = "NIVEL ${state.level}",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.Cyan,
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             GameOverlay(
                 state = state,
+                levelCount = gameManager.levelManager.levels.size,
                 onStart = gameManager::startGame,
                 onResume = gameManager::resume,
                 onRestart = gameManager::restart,

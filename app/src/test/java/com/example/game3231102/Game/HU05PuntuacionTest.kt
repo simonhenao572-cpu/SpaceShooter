@@ -88,7 +88,7 @@ class HU05PuntuacionTest {
         manager.toggleAutoFire()
         var maxScoreSeen = 0
         var guard = 0
-        while (manager.state.status == GameStatus.PLAYING && guard++ < 20_000) {
+        while (manager.state.status == GameStatus.PLAYING && guard++ < 40_000) {
             val player = manager.state.player!!
             manager.state.enemies.maxByOrNull { it.y }?.let { target ->
                 val targetX = target.x + target.width / 2f - player.width / 2f
