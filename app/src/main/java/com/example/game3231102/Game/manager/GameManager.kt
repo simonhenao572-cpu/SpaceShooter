@@ -169,8 +169,9 @@ class GameManager(
             .map { bulletController.moveBullet(it) }
             .filterNot { bulletController.isOutOfScreen(it) }
 
+        // HU-06: cada enemigo se mueve según su patrón (vertical, horizontal, diagonal, perseguidor)
         val movedEnemies = current.enemies
-            .map { enemyController.moveEnemy(it, GameConstants.ENEMY_SPEED) }
+            .map { enemyController.move(it, current.canvasWidth, current.player) }
             .filterNot { enemyController.isOutOfScreen(it, current.canvasHeight) }
 
         // HU-03: impactos proyectil-enemigo

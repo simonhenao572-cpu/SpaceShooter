@@ -69,12 +69,28 @@ private fun DrawScope.drawPlayer(player: Player) {
     drawPath(path = shipPath, color = Color.Blue)
 }
 
+/** Cada tipo tiene su color; los que tienen más de 1 de vida muestran una barra (HU-06). */
 private fun DrawScope.drawEnemy(enemy: Enemy) {
+    val baseColor = Color(enemy.type.color)
     drawRect(
-        color = Color.Red,
+        color = baseColor,
         topLeft = Offset(enemy.x, enemy.y),
         size = Size(enemy.width, enemy.height)
     )
+    if (enemy.maxHealth > 1) {
+        val barHeight = 6f
+        val ratio = enemy.health.toFloat() / enemy.maxHealth
+        drawRect(
+            color = Color.DarkGray,
+            topLeft = Offset(enemy.x, enemy.y - barHeight - 2f),
+            size = Size(enemy.width, barHeight)
+        )
+        drawRect(
+            color = Color.Green,
+            topLeft = Offset(enemy.x, enemy.y - barHeight - 2f),
+            size = Size(enemy.width * ratio, barHeight)
+        )
+    }
 }
 
 private fun DrawScope.drawBullet(bullet: Bullet) {

@@ -1,8 +1,11 @@
 package com.example.game3231102.Game
 
+import com.example.game3231102.Game.controller.EnemyController
+import com.example.game3231102.Game.controller.EnemyFactory
 import com.example.game3231102.Game.controller.ScoreController
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.model.Enemy
+import com.example.game3231102.Game.model.EnemyType
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.model.Score
 import com.example.game3231102.Game.utils.GameConstants
@@ -76,7 +79,10 @@ class HU05PuntuacionTest {
 
     @Test
     fun losPuntosSeVenEnTiempoRealYSeGuardanAlGanar() {
-        val manager = GameManager()
+        // Desde la HU-06 hay varios tipos; aquí se usan solo básicos para que sea predecible.
+        val manager = GameManager(
+            enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1)))
+        )
         manager.onCanvasSizeChanged(1080f, 1920f)
         manager.startGame()
         manager.toggleAutoFire()
@@ -89,10 +95,10 @@ class HU05PuntuacionTest {
                 manager.onPlayerDrag((targetX - player.x) / GameConstants.DRAG_SENSITIVITY, 0f)
             }
             manager.update(frame)
-            // La puntuación siempre coincide con los enemigos destruidos × 10
+            // La puntuación siempre coincide con los enemigos destruidos × 10 (solo básicos)
             if (manager.state.status == GameStatus.PLAYING) {
                 assertEquals(
-                    manager.state.enemiesDestroyed * GameConstants.ENEMY_POINTS,
+                    manager.state.enemiesDestroyed * EnemyType.BASIC.points,
                     manager.state.score.current
                 )
             }

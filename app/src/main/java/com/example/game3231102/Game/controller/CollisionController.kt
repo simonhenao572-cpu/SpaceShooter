@@ -31,8 +31,10 @@ class CollisionController {
 
     /**
      * Revisa los impactos proyectil-enemigo.
-     * - Cada proyectil puede golpear a UN solo enemigo y luego desaparece.
-     * - Cada enemigo golpeado se destruye una sola vez aunque lo toquen 2 proyectiles.
+     * - Cada proyectil golpea a UN solo enemigo y luego desaparece.
+     * - Cada impacto quita 1 de vida; el enemigo se destruye cuando su vida llega
+     *   a 0 (HU-06 T07: los resistentes necesitan varios impactos).
+     * - Un enemigo destruido no vuelve a contarse aunque lo toquen más proyectiles.
      */
     fun checkBulletEnemyCollisions(
         bullets: List<Bullet>,
@@ -43,13 +45,18 @@ class CollisionController {
         val destroyed = mutableListOf<Enemy>()
 
         for (bullet in bullets) {
-            val target = aliveEnemies.firstOrNull { intersects(bullet, it) }
-            if (target == null) {
+            val index = aliveEnemies.indexOfFirst { intersects(bullet, it) }
+            if (index == -1) {
                 remainingBullets += bullet
+                continue
+            }
+            // El proyectil impactado no se agrega a remainingBullets: desaparece.
+            val damaged = aliveEnemies[index].let { it.copy(health = it.health - 1) }
+            if (damaged.isDestroyed) {
+                aliveEnemies.removeAt(index)
+                destroyed += damaged
             } else {
-                aliveEnemies.remove(target)
-                destroyed += target
-                // El proyectil impactado no se agrega: desaparece.
+                aliveEnemies[index] = damaged
             }
         }
         return BulletHitResult(remainingBullets, aliveEnemies, destroyed)

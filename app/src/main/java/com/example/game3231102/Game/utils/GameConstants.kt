@@ -15,9 +15,7 @@ object GameConstants {
     const val PLAYER_BOTTOM_MARGIN = 40f
     const val DRAG_SENSITIVITY = 2.8f
 
-    // Enemigos
-    const val ENEMY_WIDTH = 50f
-    const val ENEMY_HEIGHT = 40f
+    // Enemigos (tamaño, velocidad y puntos de cada tipo están en EnemyType, HU-06)
     const val ENEMY_SPEED = 5f
     const val ENEMY_SPAWN_INTERVAL_MS = 1500L
     const val ENEMY_POINTS = 10

@@ -1,7 +1,10 @@
 package com.example.game3231102.Game
 
+import com.example.game3231102.Game.controller.EnemyController
+import com.example.game3231102.Game.controller.EnemyFactory
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.model.Enemy
+import com.example.game3231102.Game.model.EnemyType
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
 import org.junit.Assert.assertEquals
@@ -34,9 +37,20 @@ class HU04VidasEstadosTest {
         )
     }
 
-    private fun nuevaPartida(): GameManager = GameManager().apply {
+    /**
+     * Partida con solo enemigos básicos (verticales). Desde la HU-06 existen
+     * perseguidores que buscan la nave y harían las pruebas de vidas impredecibles.
+     */
+    private fun nuevaPartida(): GameManager = GameManager(
+        enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1)))
+    ).apply {
         onCanvasSizeChanged(width, height)
         startGame()
+    }
+
+    /** Devuelve la nave a la parte de abajo, lejos de los enemigos que aparecen arriba. */
+    private fun GameManager.moverNaveAbajo() {
+        onPlayerDrag(0f, height)
     }
 
     @Test
@@ -79,6 +93,7 @@ class HU04VidasEstadosTest {
         val manager = nuevaPartida()
         manager.forceEnemyOnPlayer()
         manager.update(frame)
+        manager.moverNaveAbajo()
         repeat((GameConstants.INVULNERABILITY_MS / frame + 1).toInt()) { manager.update(frame) }
         assertFalse(manager.state.isInvulnerable)
     }
