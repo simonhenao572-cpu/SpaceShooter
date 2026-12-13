@@ -1,14 +1,24 @@
 package com.example.game3231102.Game.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.utils.GameConstants
 import kotlinx.coroutines.delay
@@ -16,7 +26,7 @@ import kotlinx.coroutines.isActive
 
 /**
  * Pantalla del juego. Solo conecta la interfaz con GameManager:
- * ya no genera, mueve ni filtra enemigos por su cuenta.
+ * no genera, mueve ni filtra objetos por su cuenta.
  */
 @Composable
 fun GameScreen(
@@ -33,17 +43,47 @@ fun GameScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        GameCanvas(
-            state = state,
-            onCanvasSizeChanged = gameManager::onCanvasSizeChanged,
-            onPlayerDrag = gameManager::onPlayerDrag,
-            modifier = Modifier.fillMaxSize()
-        )
-        Text(
-            text = "Space Shooter",
-            modifier = Modifier.align(Alignment.TopCenter),
-            color = Color.White
-        )
+    Column(modifier = modifier.fillMaxSize().background(Color.Black)) {
+        // Área de juego: ocupa todo el espacio menos la barra de controles.
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            GameCanvas(
+                state = state,
+                onCanvasSizeChanged = gameManager::onCanvasSizeChanged,
+                onPlayerDrag = gameManager::onPlayerDrag,
+                modifier = Modifier.fillMaxSize()
+            )
+            Text(
+                text = "Space Shooter",
+                modifier = Modifier.align(Alignment.TopCenter),
+                color = Color.White
+            )
+        }
+
+        // Controles de disparo (HU-02 T04 y T05), debajo del área de juego
+        // para que los botones nunca tapen la nave.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(onClick = gameManager::toggleAutoFire) {
+                Text(if (state.autoFire) "AUTO: ON" else "AUTO: OFF")
+            }
+            // Velocidad de los proyectiles (HU-02 T07)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { gameManager.setBulletSpeed(state.bulletSpeed - 5f) }) {
+                    Text("-", color = Color.White)
+                }
+                Text(text = "Vel ${state.bulletSpeed.toInt()}", color = Color.White)
+                TextButton(onClick = { gameManager.setBulletSpeed(state.bulletSpeed + 5f) }) {
+                    Text("+", color = Color.White)
+                }
+            }
+            Button(onClick = { gameManager.shoot() }) {
+                Text("DISPARAR")
+            }
+        }
     }
 }

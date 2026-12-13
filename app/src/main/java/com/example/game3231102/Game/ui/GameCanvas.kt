@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import com.example.game3231102.Game.model.Bullet
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.Player
@@ -48,6 +49,7 @@ fun GameCanvas(
         drawRect(color = Color.Black, size = size)
         state.player?.let { drawPlayer(it) }
         state.enemies.forEach { drawEnemy(it) }
+        state.bullets.forEach { drawBullet(it) }
     }
 }
 
@@ -66,5 +68,13 @@ private fun DrawScope.drawEnemy(enemy: Enemy) {
         color = Color.Red,
         topLeft = Offset(enemy.x, enemy.y),
         size = Size(enemy.width, enemy.height)
+    )
+}
+
+private fun DrawScope.drawBullet(bullet: Bullet) {
+    drawRect(
+        color = Color.Yellow,
+        topLeft = Offset(bullet.x, bullet.y),
+        size = Size(bullet.width, bullet.height)
     )
 }

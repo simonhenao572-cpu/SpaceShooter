@@ -21,6 +21,15 @@ object GameConstants {
     const val ENEMY_SPEED = 5f
     const val ENEMY_SPAWN_INTERVAL_MS = 1500L
 
+    // Proyectiles (HU-02)
+    const val BULLET_WIDTH = 8f
+    const val BULLET_HEIGHT = 20f
+    const val BULLET_SPEED = 15f
+    const val BULLET_MIN_SPEED = 5f
+    const val BULLET_MAX_SPEED = 40f
+    const val FIRE_COOLDOWN_MS = 250L
+    const val AUTO_FIRE_INTERVAL_MS = 400L
+
     // Partida
     const val INITIAL_LIVES = 3
 }

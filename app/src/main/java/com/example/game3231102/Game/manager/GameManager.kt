@@ -3,6 +3,7 @@ package com.example.game3231102.Game.manager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.game3231102.Game.controller.BulletController
 import com.example.game3231102.Game.controller.EnemyController
 import com.example.game3231102.Game.controller.PlayerController
 import com.example.game3231102.Game.model.GameState
@@ -18,13 +19,18 @@ import com.example.game3231102.Game.utils.GameConstants
  */
 class GameManager(
     private val playerController: PlayerController = PlayerController(),
-    private val enemyController: EnemyController = EnemyController()
+    private val enemyController: EnemyController = EnemyController(),
+    private val bulletController: BulletController = BulletController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
         private set
 
     private var timeSinceLastSpawnMs = 0L
+
+    // Arranca "cargado" para que el primer disparo salga de inmediato.
+    private var timeSinceLastShotMs = GameConstants.FIRE_COOLDOWN_MS
+    private var timeSinceLastAutoShotMs = 0L
 
     /** Se llama cuando el Canvas se mide o cambia de tamaño. */
     fun onCanvasSizeChanged(width: Float, height: Float) {
@@ -67,12 +73,54 @@ class GameManager(
     }
 
     /**
-     * Avanza la partida un paso: mueve enemigos, quita los que salieron
-     * y genera uno nuevo cuando corresponde.
+     * Dispara un proyectil desde la nave (botón táctil).
+     * Devuelve false si todavía no pasó el tiempo mínimo entre disparos.
+     */
+    fun shoot(): Boolean {
+        val current = state
+        val player = current.player ?: return false
+        if (!current.isReady) return false
+        if (timeSinceLastShotMs < GameConstants.FIRE_COOLDOWN_MS) return false
+
+        timeSinceLastShotMs = 0L
+        state = current.copy(
+            bullets = current.bullets + bulletController.createBullet(player, current.bulletSpeed)
+        )
+        return true
+    }
+
+    /** Activa o desactiva el disparo automático. */
+    fun toggleAutoFire() {
+        timeSinceLastAutoShotMs = 0L
+        state = state.copy(autoFire = !state.autoFire)
+    }
+
+    /** Cambia la velocidad de los proyectiles nuevos (dentro de un rango válido). */
+    fun setBulletSpeed(speed: Float) {
+        state = state.copy(
+            bulletSpeed = speed.coerceIn(GameConstants.BULLET_MIN_SPEED, GameConstants.BULLET_MAX_SPEED)
+        )
+    }
+
+    /**
+     * Avanza la partida un paso: mueve enemigos y proyectiles, quita los que
+     * salieron, genera enemigos y dispara solo si está activo el modo automático.
      */
     fun update(elapsedMs: Long) {
+        if (!state.isReady) return
+
+        timeSinceLastShotMs += elapsedMs
+        if (state.autoFire) {
+            timeSinceLastAutoShotMs += elapsedMs
+            if (timeSinceLastAutoShotMs >= GameConstants.AUTO_FIRE_INTERVAL_MS && shoot()) {
+                timeSinceLastAutoShotMs = 0L
+            }
+        }
+
         val current = state
-        if (!current.isReady) return
+        val bullets = current.bullets
+            .map { bulletController.moveBullet(it) }
+            .filterNot { bulletController.isOutOfScreen(it) }
 
         var enemies = current.enemies
             .map { enemyController.moveEnemy(it, GameConstants.ENEMY_SPEED) }
@@ -84,6 +132,6 @@ class GameManager(
             enemies = enemies + enemyController.createEnemy(current.canvasWidth)
         }
 
-        state = current.copy(enemies = enemies)
+        state = current.copy(enemies = enemies, bullets = bullets)
     }
 }

@@ -12,6 +12,9 @@ data class GameState(
     val canvasHeight: Float = 0f,
     val player: Player? = null,
     val enemies: List<Enemy> = emptyList(),
+    val bullets: List<Bullet> = emptyList(),
+    val bulletSpeed: Float = GameConstants.BULLET_SPEED,
+    val autoFire: Boolean = false,
     val score: Int = 0,
     val lives: Int = GameConstants.INITIAL_LIVES,
     val status: GameStatus = GameStatus.PLAYING
