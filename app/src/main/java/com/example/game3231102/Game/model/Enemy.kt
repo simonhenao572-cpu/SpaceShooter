@@ -1,10 +1,13 @@
 package com.example.game3231102.Game.model
 
-import android.icu.number.IntegerWidth
+import com.example.game3231102.Game.utils.GameConstants
 
-data class Enemy (
+/**
+ * Enemigo. (x, y) es la esquina superior izquierda de su rectángulo.
+ */
+data class Enemy(
     val x: Float = 0f,
     val y: Float = 0f,
-    val width: Float = 50f,
-    val height: Float = 40f
+    val width: Float = GameConstants.ENEMY_WIDTH,
+    val height: Float = GameConstants.ENEMY_HEIGHT
 )

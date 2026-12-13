@@ -1,0 +1,26 @@
+package com.example.game3231102.Game.utils
+
+/**
+ * Valores de configuración del juego reunidos en un solo lugar.
+ * Antes estaban repetidos como "números mágicos" en GameScreen,
+ * GameCanvas y PlayerController.
+ */
+object GameConstants {
+    // Bucle del juego
+    const val FRAME_DELAY_MS = 30L
+
+    // Nave del jugador
+    const val PLAYER_WIDTH = 60f
+    const val PLAYER_HEIGHT = 50f
+    const val PLAYER_BOTTOM_MARGIN = 40f
+    const val DRAG_SENSITIVITY = 2.8f
+
+    // Enemigos
+    const val ENEMY_WIDTH = 50f
+    const val ENEMY_HEIGHT = 40f
+    const val ENEMY_SPEED = 5f
+    const val ENEMY_SPAWN_INTERVAL_MS = 1500L
+
+    // Partida
+    const val INITIAL_LIVES = 3
+}
