@@ -129,7 +129,7 @@ class HU04VidasEstadosTest {
         assertEquals(0, s.enemies.size)
         assertEquals(0, s.bullets.size)
         assertEquals(0, s.enemiesDestroyed)
-        assertEquals(0, s.score)
+        assertEquals(0, s.score.current)
         assertEquals((width - s.player!!.width) / 2f, s.player!!.x)
     }
 

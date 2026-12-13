@@ -7,6 +7,7 @@ import com.example.game3231102.Game.controller.BulletController
 import com.example.game3231102.Game.controller.CollisionController
 import com.example.game3231102.Game.controller.EnemyController
 import com.example.game3231102.Game.controller.PlayerController
+import com.example.game3231102.Game.controller.ScoreController
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
@@ -25,7 +26,8 @@ class GameManager(
     private val playerController: PlayerController = PlayerController(),
     private val enemyController: EnemyController = EnemyController(),
     private val bulletController: BulletController = BulletController(),
-    private val collisionController: CollisionController = CollisionController()
+    private val collisionController: CollisionController = CollisionController(),
+    private val scoreController: ScoreController = ScoreController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -215,6 +217,12 @@ class GameManager(
             else -> GameStatus.PLAYING
         }
 
+        // HU-05: puntos por enemigo destruido y registro del resultado al terminar
+        var score = scoreController.addPointsFor(current.score, hits.destroyedEnemies)
+        if (status != GameStatus.PLAYING) {
+            score = scoreController.registerFinalScore(score)
+        }
+
         state = current.copy(
             enemies = enemies,
             bullets = hits.remainingBullets,
@@ -223,6 +231,7 @@ class GameManager(
             playerHits = current.playerHits + if (validHit) 1 else 0,
             lives = lives.coerceAtLeast(0),
             invulnerableMs = invulnerableMs,
+            score = score,
             status = status
         )
     }
@@ -243,6 +252,8 @@ class GameManager(
             player = if (current.isReady) initialPlayer(current.canvasWidth, current.canvasHeight) else null,
             bulletSpeed = current.bulletSpeed,
             autoFire = current.autoFire,
+            // El marcador vuelve a 0, pero el récord y la clasificación se conservan.
+            score = scoreController.resetForNewGame(current.score),
             status = current.status
         )
     }

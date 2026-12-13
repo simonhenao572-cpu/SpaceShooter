@@ -18,7 +18,7 @@ data class GameState(
     val playerHits: Int = 0,
     val bulletSpeed: Float = GameConstants.BULLET_SPEED,
     val autoFire: Boolean = false,
-    val score: Int = 0,
+    val score: Score = Score(),
     val lives: Int = GameConstants.INITIAL_LIVES,
     val invulnerableMs: Long = 0L,
     val status: GameStatus = GameStatus.MENU

@@ -9,5 +9,7 @@ data class Enemy(
     override val x: Float = 0f,
     override val y: Float = 0f,
     override val width: Float = GameConstants.ENEMY_WIDTH,
-    override val height: Float = GameConstants.ENEMY_HEIGHT
+    override val height: Float = GameConstants.ENEMY_HEIGHT,
+    /** Puntos que da al ser destruido (HU-05 T02). */
+    val points: Int = GameConstants.ENEMY_POINTS
 ) : Collidable

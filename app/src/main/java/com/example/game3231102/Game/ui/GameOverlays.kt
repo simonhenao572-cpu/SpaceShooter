@@ -42,6 +42,7 @@ fun GameOverlay(
             title = "SPACE SHOOTER",
             titleColor = Color.Cyan,
             message = "Destruye ${GameConstants.ENEMIES_TO_WIN} enemigos para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
+            ranking = state.score.ranking,
             primaryText = "JUGAR",
             onPrimary = onStart,
             modifier = modifier
@@ -49,7 +50,7 @@ fun GameOverlay(
         GameStatus.PAUSED -> OverlayPanel(
             title = "PAUSA",
             titleColor = Color.White,
-            message = "Vidas: ${state.lives}   ·   Destruidos: ${state.enemiesDestroyed}",
+            message = "Vidas: ${state.lives}   ·   Puntos: ${state.score.current}",
             primaryText = "CONTINUAR",
             onPrimary = onResume,
             secondaryText = "REINICIAR",
@@ -61,7 +62,8 @@ fun GameOverlay(
         GameStatus.GAME_OVER -> OverlayPanel(
             title = "GAME OVER",
             titleColor = Color.Red,
-            message = "Enemigos destruidos: ${state.enemiesDestroyed}",
+            message = finalMessage(state),
+            ranking = state.score.ranking,
             primaryText = "NUEVA PARTIDA",
             onPrimary = onRestart,
             secondaryText = "MENÚ",
@@ -71,7 +73,8 @@ fun GameOverlay(
         GameStatus.VICTORY -> OverlayPanel(
             title = "¡VICTORIA!",
             titleColor = Color.Green,
-            message = "Destruiste ${state.enemiesDestroyed} enemigos\ncon ${state.lives} vida(s) restante(s).",
+            message = finalMessage(state),
+            ranking = state.score.ranking,
             primaryText = "JUGAR DE NUEVO",
             onPrimary = onRestart,
             secondaryText = "MENÚ",
@@ -87,6 +90,7 @@ private fun OverlayPanel(
     titleColor: Color,
     message: String,
     primaryText: String,
+    ranking: List<Int> = emptyList(),
     onPrimary: () -> Unit,
     modifier: Modifier = Modifier,
     secondaryText: String? = null,
@@ -118,6 +122,9 @@ private fun OverlayPanel(
                 fontSize = 18.sp,
                 textAlign = TextAlign.Center
             )
+            if (ranking.isNotEmpty()) {
+                RankingTable(ranking = ranking, highlight = null)
+            }
             Button(onClick = onPrimary, modifier = Modifier.widthIn(min = 200.dp)) {
                 Text(primaryText)
             }
@@ -131,6 +138,35 @@ private fun OverlayPanel(
                     Text(tertiaryText, color = Color.White)
                 }
             }
+        }
+    }
+}
+
+/** Texto de Game Over y victoria: puntos, récord y aviso de nuevo récord. */
+private fun finalMessage(state: GameState): String {
+    val score = state.score
+    val base = "Puntuación: ${score.lastFinal ?: score.current}\n" +
+        "Enemigos destruidos: ${state.enemiesDestroyed}\n" +
+        "Récord: ${score.best}"
+    return if (score.isNewRecord) "$base\n¡NUEVO RÉCORD!" else base
+}
+
+/** Tabla de mejores puntuaciones (HU-05 T07). */
+@Composable
+private fun RankingTable(ranking: List<Int>, highlight: Int?) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "MEJORES PUNTUACIONES",
+            color = Color.Yellow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
+        ranking.forEachIndexed { index, points ->
+            Text(
+                text = "${index + 1}.  $points pts",
+                color = if (points == highlight) Color.Yellow else Color.White,
+                fontSize = 16.sp
+            )
         }
     }
 }

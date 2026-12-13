@@ -20,6 +20,7 @@ object GameConstants {
     const val ENEMY_HEIGHT = 40f
     const val ENEMY_SPEED = 5f
     const val ENEMY_SPAWN_INTERVAL_MS = 1500L
+    const val ENEMY_POINTS = 10
 
     // Proyectiles (HU-02)
     const val BULLET_WIDTH = 8f
@@ -39,4 +40,7 @@ object GameConstants {
     const val INVULNERABILITY_MS = 1500L
     const val INVULNERABILITY_BLINK_MS = 100L
     const val ENEMIES_TO_WIN = 25
+
+    // Puntuación (HU-05)
+    const val RANKING_SIZE = 5
 }

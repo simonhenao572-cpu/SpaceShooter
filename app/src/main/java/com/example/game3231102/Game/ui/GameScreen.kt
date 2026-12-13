@@ -60,7 +60,9 @@ fun GameScreen(
             )
             // Vidas y contadores (HU-03 y HU-04)
             Text(
-                text = "Vidas: ${"♥".repeat(state.lives)}\nDestruidos: ${state.enemiesDestroyed}/${GameConstants.ENEMIES_TO_WIN}",
+                text = "Vidas: ${"♥".repeat(state.lives)}\n" +
+                    "Puntos: ${state.score.current}   Récord: ${state.score.best}\n" +
+                    "Destruidos: ${state.enemiesDestroyed}/${GameConstants.ENEMIES_TO_WIN}",
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = 24.dp),
