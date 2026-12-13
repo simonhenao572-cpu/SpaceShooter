@@ -57,6 +57,14 @@ fun GameScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
                 color = Color.White
             )
+            // Contadores de colisiones (HU-03)
+            Text(
+                text = "Destruidos: ${state.enemiesDestroyed}\nImpactos recibidos: ${state.playerHits}",
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp, top = 24.dp),
+                color = Color.White
+            )
         }
 
         // Controles de disparo (HU-02 T04 y T05), debajo del área de juego

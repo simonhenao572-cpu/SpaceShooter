@@ -7,8 +7,8 @@ import com.example.game3231102.Game.utils.GameConstants
  * del rectángulo que ocupa la nave.
  */
 data class Player(
-    val x: Float = 0f,
-    val y: Float = 0f,
-    val width: Float = GameConstants.PLAYER_WIDTH,
-    val height: Float = GameConstants.PLAYER_HEIGHT
-)
+    override val x: Float = 0f,
+    override val y: Float = 0f,
+    override val width: Float = GameConstants.PLAYER_WIDTH,
+    override val height: Float = GameConstants.PLAYER_HEIGHT
+) : Collidable

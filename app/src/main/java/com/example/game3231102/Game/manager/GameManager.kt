@@ -4,8 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.game3231102.Game.controller.BulletController
+import com.example.game3231102.Game.controller.CollisionController
 import com.example.game3231102.Game.controller.EnemyController
 import com.example.game3231102.Game.controller.PlayerController
+import com.example.game3231102.Game.model.Enemy
+import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.Player
 import com.example.game3231102.Game.utils.GameConstants
@@ -20,7 +23,8 @@ import com.example.game3231102.Game.utils.GameConstants
 class GameManager(
     private val playerController: PlayerController = PlayerController(),
     private val enemyController: EnemyController = EnemyController(),
-    private val bulletController: BulletController = BulletController()
+    private val bulletController: BulletController = BulletController(),
+    private val collisionController: CollisionController = CollisionController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -118,13 +122,31 @@ class GameManager(
         }
 
         val current = state
-        val bullets = current.bullets
+        val movedBullets = current.bullets
             .map { bulletController.moveBullet(it) }
             .filterNot { bulletController.isOutOfScreen(it) }
 
-        var enemies = current.enemies
+        val movedEnemies = current.enemies
             .map { enemyController.moveEnemy(it, GameConstants.ENEMY_SPEED) }
             .filterNot { enemyController.isOutOfScreen(it, current.canvasHeight) }
+
+        // HU-03: impactos proyectil-enemigo
+        val hits = collisionController.checkBulletEnemyCollisions(movedBullets, movedEnemies)
+
+        // HU-03: impactos enemigo-jugador
+        val player = current.player
+        val enemiesOnPlayer = if (player != null) {
+            collisionController.enemiesHittingPlayer(hits.remainingEnemies, player)
+        } else {
+            emptyList()
+        }
+        var enemies = hits.remainingEnemies - enemiesOnPlayer.toSet()
+
+        // Explosiones: envejecen, se quitan las terminadas y se agregan las nuevas.
+        val explosions = current.explosions
+            .map { it.copy(ageMs = it.ageMs + elapsedMs) }
+            .filterNot { it.isFinished } +
+            (hits.destroyedEnemies + enemiesOnPlayer).map { explosionAt(it) }
 
         timeSinceLastSpawnMs += elapsedMs
         if (timeSinceLastSpawnMs >= GameConstants.ENEMY_SPAWN_INTERVAL_MS) {
@@ -132,6 +154,17 @@ class GameManager(
             enemies = enemies + enemyController.createEnemy(current.canvasWidth)
         }
 
-        state = current.copy(enemies = enemies, bullets = bullets)
+        state = current.copy(
+            enemies = enemies,
+            bullets = hits.remainingBullets,
+            explosions = explosions,
+            enemiesDestroyed = current.enemiesDestroyed + hits.destroyedEnemies.size,
+            playerHits = current.playerHits + enemiesOnPlayer.size
+        )
     }
+
+    private fun explosionAt(enemy: Enemy): Explosion = Explosion(
+        centerX = enemy.x + enemy.width / 2f,
+        centerY = enemy.y + enemy.height / 2f
+    )
 }

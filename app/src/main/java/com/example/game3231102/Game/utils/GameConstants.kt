@@ -30,6 +30,10 @@ object GameConstants {
     const val FIRE_COOLDOWN_MS = 250L
     const val AUTO_FIRE_INTERVAL_MS = 400L
 
+    // Colisiones y explosiones (HU-03)
+    const val EXPLOSION_DURATION_MS = 400L
+    const val EXPLOSION_MAX_RADIUS = 40f
+
     // Partida
     const val INITIAL_LIVES = 3
 }

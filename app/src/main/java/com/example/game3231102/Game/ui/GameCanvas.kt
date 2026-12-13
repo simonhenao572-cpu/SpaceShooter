@@ -16,8 +16,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.game3231102.Game.model.Bullet
 import com.example.game3231102.Game.model.Enemy
+import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.Player
+import com.example.game3231102.Game.utils.GameConstants
 
 /**
  * Solo dibuja el estado que recibe y avisa los gestos del jugador.
@@ -50,6 +52,7 @@ fun GameCanvas(
         state.player?.let { drawPlayer(it) }
         state.enemies.forEach { drawEnemy(it) }
         state.bullets.forEach { drawBullet(it) }
+        state.explosions.forEach { drawExplosion(it) }
     }
 }
 
@@ -76,5 +79,21 @@ private fun DrawScope.drawBullet(bullet: Bullet) {
         color = Color.Yellow,
         topLeft = Offset(bullet.x, bullet.y),
         size = Size(bullet.width, bullet.height)
+    )
+}
+
+/** Círculo naranja que crece y se desvanece (HU-03 T08). */
+private fun DrawScope.drawExplosion(explosion: Explosion) {
+    val alpha = 1f - explosion.progress
+    val radius = GameConstants.EXPLOSION_MAX_RADIUS * (0.3f + 0.7f * explosion.progress)
+    drawCircle(
+        color = Color(0xFFFF9800).copy(alpha = alpha),
+        radius = radius,
+        center = Offset(explosion.centerX, explosion.centerY)
+    )
+    drawCircle(
+        color = Color.Yellow.copy(alpha = alpha),
+        radius = radius * 0.5f,
+        center = Offset(explosion.centerX, explosion.centerY)
     )
 }
