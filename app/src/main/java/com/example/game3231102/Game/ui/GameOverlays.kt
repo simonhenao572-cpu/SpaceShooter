@@ -35,18 +35,22 @@ fun GameOverlay(
     onResume: () -> Unit,
     onRestart: () -> Unit,
     onMenu: () -> Unit,
-    modifier: Modifier = Modifier
+    onToggleAutoFire: () -> Unit,
+    onBulletSpeedChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    extraSettings: @Composable () -> Unit = {}
 ) {
     when (state.status) {
         GameStatus.PLAYING -> Unit
-        GameStatus.MENU -> OverlayPanel(
-            title = "SPACE SHOOTER",
-            titleColor = Color.Cyan,
-            message = "Supera ${levelCount} niveles y derrota\nal jefe final para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
-            ranking = state.score.ranking,
-            primaryText = "JUGAR",
-            onPrimary = onStart,
-            modifier = modifier
+        // HU-10: menú principal con navegación
+        GameStatus.MENU -> MainMenu(
+            state = state,
+            levelCount = levelCount,
+            onPlay = onStart,
+            onToggleAutoFire = onToggleAutoFire,
+            onBulletSpeedChange = onBulletSpeedChange,
+            modifier = modifier,
+            extraSettings = extraSettings
         )
         GameStatus.PAUSED -> OverlayPanel(
             title = "PAUSA",
@@ -99,47 +103,27 @@ private fun OverlayPanel(
     tertiaryText: String? = null,
     onTertiary: () -> Unit = {}
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.75f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(24.dp)
-        ) {
-            Text(
-                text = title,
-                color = titleColor,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = message,
-                color = Color.White,
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center
-            )
-            if (ranking.isNotEmpty()) {
-                RankingTable(ranking = ranking, highlight = null)
-            }
-            Button(onClick = onPrimary, modifier = Modifier.widthIn(min = 200.dp)) {
-                Text(primaryText)
-            }
-            if (secondaryText != null) {
-                OutlinedButton(onClick = onSecondary, modifier = Modifier.widthIn(min = 200.dp)) {
-                    Text(secondaryText, color = Color.White)
-                }
-            }
-            if (tertiaryText != null) {
-                OutlinedButton(onClick = onTertiary, modifier = Modifier.widthIn(min = 200.dp)) {
-                    Text(tertiaryText, color = Color.White)
-                }
-            }
+    // HU-10: mismo estilo que el menú, desplazable en pantallas pequeñas
+    ScreenPanel(modifier) {
+        Text(
+            text = title,
+            color = titleColor,
+            fontSize = 36.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = message,
+            color = Color.White,
+            fontSize = 18.sp,
+            textAlign = TextAlign.Center
+        )
+        if (ranking.isNotEmpty()) {
+            RankingTable(ranking = ranking, highlight = null)
         }
+        MenuButton(primaryText, primary = true, onClick = onPrimary)
+        if (secondaryText != null) MenuButton(secondaryText, onClick = onSecondary)
+        if (tertiaryText != null) MenuButton(tertiaryText, onClick = onTertiary)
     }
 }
 

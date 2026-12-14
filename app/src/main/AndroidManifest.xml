@@ -16,7 +16,10 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.Game3231102"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
+            <!-- HU-10 T07: al girar la pantalla la actividad no se recrea,
+                 así la partida en curso no se pierde. Compose se adapta al nuevo tamaño. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

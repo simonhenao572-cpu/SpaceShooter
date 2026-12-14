@@ -56,8 +56,17 @@ class GameManager(
         val player = current.player
         val positionedPlayer = if (player == null) {
             initialPlayer(width, height)
+        } else if (current.isReady) {
+            // HU-10 T07: si la pantalla cambia (por ejemplo al girar), la nave conserva
+            // su posición RELATIVA (mismo % del ancho y del alto) y sigue dentro.
+            playerController.moveTo(
+                player = player,
+                x = player.x / current.canvasWidth * width,
+                y = player.y / current.canvasHeight * height,
+                canvasWidth = width,
+                canvasHeight = height
+            )
         } else {
-            // Si la pantalla cambia (por ejemplo al girar), la nave sigue dentro.
             playerController.moveTo(player, player.x, player.y, width, height)
         }
         state = current.copy(
