@@ -8,7 +8,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.game3231102.Game.data.RecordRepository
 import com.example.game3231102.Game.ui.GameScreen
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +29,10 @@ class HU10InterfazTest {
 
     @Before
     fun setUp() {
+        // Desde la HU-12 los récords se guardan en el teléfono: se borran para empezar limpio
+        runBlocking {
+            RecordRepository(InstrumentationRegistry.getInstrumentation().targetContext).clearRecords()
+        }
         rule.setContent { GameScreen() }
         // El bucle del juego nunca termina: el reloj se avanza a mano.
         rule.mainClock.autoAdvance = false

@@ -40,6 +40,8 @@ data class GameState(
     val stars: List<Star> = emptyList(),
     /** Destello en la punta de la nave al disparar (HU-11 T02). */
     val muzzleFlashMs: Long = 0L,
+    /** Tiempo jugado en la partida actual, sin pausas (HU-12). */
+    val playTimeMs: Long = 0L,
     val status: GameStatus = GameStatus.MENU
 ) {
     /** La nave está protegida justo después de recibir daño (HU-04 T04). */

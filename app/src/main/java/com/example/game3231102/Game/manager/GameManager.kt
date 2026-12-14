@@ -14,6 +14,7 @@ import com.example.game3231102.Game.controller.ScoreController
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameEvent
+import com.example.game3231102.Game.model.GameRecord
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.model.Player
@@ -37,7 +38,9 @@ class GameManager(
     private val powerUpController: PowerUpController = PowerUpController(),
     /** HU-09: si es null no hay jefe y se gana al superar el último nivel. */
     private val bossController: BossController? = BossController(),
-    private val starfieldController: StarfieldController = StarfieldController()
+    private val starfieldController: StarfieldController = StarfieldController(),
+    /** Reloj para la fecha de cada partida (se puede reemplazar en pruebas). */
+    private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -47,6 +50,30 @@ class GameManager(
 
     /** HU-11: eventos del último frame para reproducir sonidos. */
     private val pendingEvents = mutableListOf<GameEvent>()
+
+    /** HU-12: resultado de la última partida terminada, pendiente de guardar. */
+    private var finishedRecord: GameRecord? = null
+
+    /** Entrega (una sola vez) la partida que acaba de terminar, para guardarla. */
+    fun drainFinishedRecord(): GameRecord? {
+        val record = finishedRecord
+        finishedRecord = null
+        return record
+    }
+
+    /**
+     * HU-12: carga el historial guardado para que el récord y la clasificación
+     * se conserven entre sesiones (criterio pendiente de la HU-05).
+     */
+    fun loadHistory(records: List<GameRecord>) {
+        val scores = records.map { it.score }.sortedDescending()
+        state = state.copy(
+            score = state.score.copy(
+                best = maxOf(state.score.best, scores.firstOrNull() ?: 0),
+                ranking = scores.take(GameConstants.RANKING_SIZE)
+            )
+        )
+    }
 
     /** Entrega los eventos ocurridos desde la última llamada y los borra. */
     fun drainEvents(): List<GameEvent> {
@@ -381,8 +408,18 @@ class GameManager(
         if (status == GameStatus.VICTORY) pendingEvents += GameEvent.VICTORY
 
         // HU-05: registro del resultado al terminar
+        val playTimeMs = current.playTimeMs + elapsedMs
         if (status != GameStatus.PLAYING) {
             score = scoreController.registerFinalScore(score)
+            // HU-12 T04: datos de la partida para guardar en el teléfono
+            finishedRecord = GameRecord(
+                dateMillis = clock(),
+                score = score.current,
+                level = level,
+                enemiesDestroyed = enemiesDestroyed,
+                durationMs = playTimeMs,
+                victory = status == GameStatus.VICTORY
+            )
         }
 
         state = current.copy(
@@ -404,6 +441,7 @@ class GameManager(
             level = level,
             levelBannerMs = levelBannerMs,
             muzzleFlashMs = (state.muzzleFlashMs - elapsedMs).coerceAtLeast(0L),
+            playTimeMs = playTimeMs,
             status = status
         )
     }

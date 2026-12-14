@@ -17,7 +17,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,11 +32,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.game3231102.Game.audio.SoundManager
+import com.example.game3231102.Game.data.RecordRepository
 import com.example.game3231102.Game.manager.GameManager
+import com.example.game3231102.Game.model.GameRecord
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Pantalla del juego. Solo conecta la interfaz con GameManager:
@@ -49,7 +57,20 @@ fun GameScreen(
 ) {
     val gameManager = remember { GameManager() }
     val soundManager = remember { SoundManager() } // HU-11
+    val context = LocalContext.current
+    val repository = remember { RecordRepository(context) } // HU-12
+    val scope = rememberCoroutineScope()
+    var records by remember { mutableStateOf<List<GameRecord>>(emptyList()) }
     val state = gameManager.state
+
+    // HU-12 T05: al abrir la app se recupera el historial y la configuración de audio
+    LaunchedEffect(repository) {
+        records = repository.loadRecords()
+        gameManager.loadHistory(records)
+        val (music, effects) = repository.loadAudioSettings()
+        soundManager.changeMusic(music)
+        soundManager.changeEffects(effects)
+    }
     val playing = state.status == GameStatus.PLAYING
 
     // Libera el audio al salir de la pantalla (HU-11 T07)
@@ -66,6 +87,13 @@ fun GameScreen(
             gameManager.updateBackground()
             soundManager.play(gameManager.drainEvents())
             soundManager.updateMusic(gameManager.state.status == GameStatus.PLAYING)
+            // HU-12 T04: al terminar una partida se guarda su resultado
+            gameManager.drainFinishedRecord()?.let { record ->
+                launch {
+                    repository.saveRecord(record)
+                    records = repository.loadRecords()
+                }
+            }
         }
     }
 
@@ -153,18 +181,25 @@ fun GameScreen(
             onMenu = gameManager::goToMenu,
             onToggleAutoFire = gameManager::toggleAutoFire,
             onBulletSpeedChange = gameManager::setBulletSpeed,
+            records = records, // HU-12
             // HU-11 T06: activar y desactivar música y efectos
             extraSettings = {
                 SettingRow("Música") {
                     Switch(
                         checked = soundManager.musicEnabled,
-                        onCheckedChange = soundManager::changeMusic
+                        onCheckedChange = { enabled ->
+                            soundManager.changeMusic(enabled)
+                            scope.launch { repository.saveAudioSettings(enabled, soundManager.effectsEnabled) }
+                        }
                     )
                 }
                 SettingRow("Efectos de sonido") {
                     Switch(
                         checked = soundManager.effectsEnabled,
-                        onCheckedChange = soundManager::changeEffects
+                        onCheckedChange = { enabled ->
+                            soundManager.changeEffects(enabled)
+                            scope.launch { repository.saveAudioSettings(soundManager.musicEnabled, enabled) }
+                        }
                     )
                 }
             }

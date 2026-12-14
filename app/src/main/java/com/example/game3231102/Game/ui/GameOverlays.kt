@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.game3231102.Game.model.GameRecord
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
@@ -38,6 +39,7 @@ fun GameOverlay(
     onToggleAutoFire: () -> Unit,
     onBulletSpeedChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    records: List<GameRecord> = emptyList(),
     extraSettings: @Composable () -> Unit = {}
 ) {
     when (state.status) {
@@ -50,6 +52,7 @@ fun GameOverlay(
             onToggleAutoFire = onToggleAutoFire,
             onBulletSpeedChange = onBulletSpeedChange,
             modifier = modifier,
+            records = records,
             extraSettings = extraSettings
         )
         GameStatus.PAUSED -> OverlayPanel(

@@ -28,7 +28,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.game3231102.Game.data.StatsCalculator
 import com.example.game3231102.Game.model.EnemyType
+import com.example.game3231102.Game.model.GameRecord
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.PowerUpType
 import com.example.game3231102.Game.utils.GameConstants
@@ -48,6 +53,7 @@ fun MainMenu(
     onToggleAutoFire: () -> Unit,
     onBulletSpeedChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    records: List<GameRecord> = emptyList(),
     extraSettings: @Composable () -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf(MenuPage.MAIN) }
@@ -105,21 +111,64 @@ fun MainMenu(
 
             MenuPage.RECORDS -> {
                 Title("RÉCORDS")
-                if (state.score.ranking.isEmpty()) {
+                if (records.isEmpty() && state.score.ranking.isEmpty()) {
                     Paragraph("Todavía no hay partidas registradas.")
                 } else {
-                    state.score.ranking.forEachIndexed { i, pts ->
-                        Text(
-                            "${i + 1}.   $pts pts",
-                            color = if (i == 0) Color.Yellow else Color.White,
-                            fontSize = 20.sp
-                        )
-                    }
+                    RecordsContent(records)
                 }
                 MenuButton("VOLVER") { page = MenuPage.MAIN }
             }
         }
     }
+}
+
+/** Estadísticas, clasificación e historial guardados en el teléfono (HU-12 T05-T07). */
+@Composable
+private fun RecordsContent(records: List<GameRecord>) {
+    val stats = StatsCalculator.stats(records)
+    Title("ESTADÍSTICAS", size = 20)
+    StatLine("Partidas jugadas", "${stats.gamesPlayed}")
+    StatLine("Mejor puntuación", "${stats.bestScore}")
+    StatLine("Nivel máximo", "${stats.maxLevel}")
+    StatLine("Victorias", "${stats.victories}")
+    StatLine("Enemigos eliminados", "${stats.totalEnemies}")
+    StatLine("Tiempo jugado", formatDuration(stats.totalPlayTimeMs))
+
+    Title("CLASIFICACIÓN", size = 20)
+    StatsCalculator.ranking(records, size = 5).forEachIndexed { i, r ->
+        Text(
+            text = "${i + 1}.  ${r.score} pts  ·  Nivel ${r.level}  ·  ${formatDate(r.dateMillis)}",
+            color = if (i == 0) Color.Yellow else Color.White,
+            fontSize = 16.sp
+        )
+    }
+
+    Title("ÚLTIMAS PARTIDAS", size = 20)
+    StatsCalculator.history(records, size = 5).forEach { r ->
+        Text(
+            text = "${formatDate(r.dateMillis)}  ·  ${r.score} pts  ·  ${formatDuration(r.durationMs)}" +
+                if (r.victory) "  ·  ¡Victoria!" else "",
+            color = Color.LightGray,
+            fontSize = 15.sp
+        )
+    }
+}
+
+@Composable
+private fun StatLine(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Color.White, fontSize = 16.sp)
+        Text(value, color = Color.Cyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun formatDate(millis: Long): String =
+    SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(millis))
+
+/** 75 000 ms → "1:15" */
+fun formatDuration(ms: Long): String {
+    val totalSeconds = ms / 1000
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
 /** Fondo oscuro con contenido centrado y desplazable: se adapta a pantallas pequeñas y horizontales (T07). */
