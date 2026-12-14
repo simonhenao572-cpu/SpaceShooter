@@ -54,10 +54,20 @@ fun GameCanvas(
             }
     ) {
         drawRect(color = Color.Black, size = size)
+        // Fondo de estrellas en movimiento (HU-11 T01)
+        state.stars.forEach { star ->
+            drawCircle(
+                color = Color.White.copy(alpha = star.alpha),
+                radius = star.radius,
+                center = Offset(star.x, star.y)
+            )
+        }
         // Mientras es invulnerable la nave parpadea (HU-04 T04).
         val blinkOff = state.isInvulnerable &&
             (state.invulnerableMs / GameConstants.INVULNERABILITY_BLINK_MS) % 2L == 0L
         state.player?.let { if (!blinkOff) drawPlayer(it) }
+        // Destello al disparar (HU-11 T02)
+        if (state.muzzleFlashMs > 0L) state.player?.let { drawMuzzleFlash(it) }
         // Escudo activo (HU-08)
         if (state.hasEffect(PowerUpType.SHIELD)) state.player?.let { drawShield(it) }
         state.powerUps.forEach { drawPowerUp(it) }
@@ -104,12 +114,30 @@ private fun DrawScope.drawEnemy(enemy: Enemy) {
     }
 }
 
+/** Proyectil con un halo alrededor para que se vea "brillante" (HU-11 T02). */
 private fun DrawScope.drawBullet(bullet: Bullet) {
+    drawRect(
+        color = Color.Yellow.copy(alpha = 0.25f),
+        topLeft = Offset(bullet.x - 4f, bullet.y - 4f),
+        size = Size(bullet.width + 8f, bullet.height + 8f)
+    )
     drawRect(
         color = Color.Yellow,
         topLeft = Offset(bullet.x, bullet.y),
         size = Size(bullet.width, bullet.height)
     )
+    drawRect(
+        color = Color.White,
+        topLeft = Offset(bullet.x + bullet.width * 0.25f, bullet.y),
+        size = Size(bullet.width * 0.5f, bullet.height * 0.5f)
+    )
+}
+
+/** Pequeño destello en la punta de la nave. */
+private fun DrawScope.drawMuzzleFlash(player: Player) {
+    val tip = Offset(player.x + player.width / 2f, player.y)
+    drawCircle(color = Color(0xFFFFF59D).copy(alpha = 0.8f), radius = 14f, center = tip)
+    drawCircle(color = Color.White, radius = 6f, center = tip)
 }
 
 /** Círculo naranja que crece y se desvanece (HU-03 T08). */
@@ -126,6 +154,18 @@ private fun DrawScope.drawExplosion(explosion: Explosion) {
         radius = radius * 0.5f,
         center = Offset(explosion.centerX, explosion.centerY)
     )
+    // HU-11 T03: chispas que salen en 8 direcciones
+    val center = Offset(explosion.centerX, explosion.centerY)
+    for (i in 0 until 8) {
+        val angle = i * (Math.PI / 4).toFloat()
+        val dir = Offset(kotlin.math.cos(angle), kotlin.math.sin(angle))
+        drawLine(
+            color = Color.White.copy(alpha = alpha),
+            start = center + dir * (radius * 0.8f),
+            end = center + dir * (radius * 1.4f),
+            strokeWidth = 3f
+        )
+    }
 }
 
 /** Mejora que cae: círculo de color con borde blanco (HU-08 T04). */

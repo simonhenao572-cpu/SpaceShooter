@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.game3231102.Game.audio.SoundManager
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.utils.GameConstants
@@ -45,14 +48,24 @@ fun GameScreen(
     modifier: Modifier = Modifier
 ) {
     val gameManager = remember { GameManager() }
+    val soundManager = remember { SoundManager() } // HU-11
     val state = gameManager.state
     val playing = state.status == GameStatus.PLAYING
 
-    // Bucle del juego: cada frame le pide a GameManager que avance.
+    // Libera el audio al salir de la pantalla (HU-11 T07)
+    DisposableEffect(soundManager) {
+        onDispose { soundManager.release() }
+    }
+
+    // Bucle del juego: cada frame le pide a GameManager que avance
+    // y reproduce los sonidos de lo que pasó en ese frame (HU-11).
     LaunchedEffect(gameManager) {
         while (isActive) {
             delay(GameConstants.FRAME_DELAY_MS)
             gameManager.update(GameConstants.FRAME_DELAY_MS)
+            gameManager.updateBackground()
+            soundManager.play(gameManager.drainEvents())
+            soundManager.updateMusic(gameManager.state.status == GameStatus.PLAYING)
         }
     }
 
@@ -139,7 +152,22 @@ fun GameScreen(
             onRestart = gameManager::restart,
             onMenu = gameManager::goToMenu,
             onToggleAutoFire = gameManager::toggleAutoFire,
-            onBulletSpeedChange = gameManager::setBulletSpeed
+            onBulletSpeedChange = gameManager::setBulletSpeed,
+            // HU-11 T06: activar y desactivar música y efectos
+            extraSettings = {
+                SettingRow("Música") {
+                    Switch(
+                        checked = soundManager.musicEnabled,
+                        onCheckedChange = soundManager::changeMusic
+                    )
+                }
+                SettingRow("Efectos de sonido") {
+                    Switch(
+                        checked = soundManager.effectsEnabled,
+                        onCheckedChange = soundManager::changeEffects
+                    )
+                }
+            }
         )
     }
 }

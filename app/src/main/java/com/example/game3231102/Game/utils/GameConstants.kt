@@ -45,6 +45,9 @@ object GameConstants {
     // Jefe final (HU-09)
     const val BOSS_WARNING_MS = 2500L
 
+    // Efectos (HU-11)
+    const val MUZZLE_FLASH_MS = 80L
+
     // Puntuación (HU-05)
     const val RANKING_SIZE = 5
 }

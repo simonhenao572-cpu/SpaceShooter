@@ -9,9 +9,11 @@ import com.example.game3231102.Game.controller.CollisionController
 import com.example.game3231102.Game.controller.EnemyController
 import com.example.game3231102.Game.controller.PlayerController
 import com.example.game3231102.Game.controller.PowerUpController
+import com.example.game3231102.Game.controller.StarfieldController
 import com.example.game3231102.Game.controller.ScoreController
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
+import com.example.game3231102.Game.model.GameEvent
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.model.Player
@@ -34,13 +36,24 @@ class GameManager(
     val levelManager: LevelManager = LevelManager(),
     private val powerUpController: PowerUpController = PowerUpController(),
     /** HU-09: si es null no hay jefe y se gana al superar el último nivel. */
-    private val bossController: BossController? = BossController()
+    private val bossController: BossController? = BossController(),
+    private val starfieldController: StarfieldController = StarfieldController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
         private set
 
     private var timeSinceLastSpawnMs = 0L
+
+    /** HU-11: eventos del último frame para reproducir sonidos. */
+    private val pendingEvents = mutableListOf<GameEvent>()
+
+    /** Entrega los eventos ocurridos desde la última llamada y los borra. */
+    fun drainEvents(): List<GameEvent> {
+        val events = pendingEvents.toList()
+        pendingEvents.clear()
+        return events
+    }
 
     // Arranca "cargado" para que el primer disparo salga de inmediato.
     private var timeSinceLastShotMs = GameConstants.FIRE_COOLDOWN_MS
@@ -72,7 +85,21 @@ class GameManager(
         state = current.copy(
             canvasWidth = width,
             canvasHeight = height,
-            player = positionedPlayer
+            player = positionedPlayer,
+            // HU-11: estrellas del fondo para el nuevo tamaño
+            stars = starfieldController.create(width, height)
+        )
+    }
+
+    /**
+     * HU-11 T01: mueve el fondo de estrellas. Se llama siempre (también en el menú),
+     * excepto en pausa, para que la pantalla se sienta viva.
+     */
+    fun updateBackground() {
+        val current = state
+        if (!current.isReady || current.status == GameStatus.PAUSED) return
+        state = current.copy(
+            stars = starfieldController.move(current.stars, current.canvasWidth, current.canvasHeight)
         )
     }
 
@@ -110,7 +137,11 @@ class GameManager(
             speed = current.bulletSpeed,
             doubleShot = current.hasEffect(PowerUpType.DOUBLE_SHOT)
         )
-        state = current.copy(bullets = current.bullets + shot)
+        state = current.copy(
+            bullets = current.bullets + shot,
+            muzzleFlashMs = GameConstants.MUZZLE_FLASH_MS // HU-11 T02
+        )
+        pendingEvents += GameEvent.SHOT
         return true
     }
 
@@ -178,6 +209,8 @@ class GameManager(
      */
     fun update(elapsedMs: Long) {
         if (!state.isReady || state.status != GameStatus.PLAYING) return
+        // Si nadie consume los eventos (por ejemplo en pruebas), no se acumulan sin límite
+        if (pendingEvents.size > MAX_PENDING_EVENTS) pendingEvents.clear()
 
         timeSinceLastShotMs += elapsedMs
         if (state.autoFire) {
@@ -199,6 +232,11 @@ class GameManager(
 
         // HU-03: impactos proyectil-enemigo
         val hits = collisionController.checkBulletEnemyCollisions(movedBullets, movedEnemies)
+
+        // HU-11: impacto que no destruyó (resistentes) y explosiones
+        val bulletsUsedOnEnemies = movedBullets.size - hits.remainingBullets.size
+        if (bulletsUsedOnEnemies > hits.destroyedEnemies.size) pendingEvents += GameEvent.ENEMY_HIT
+        if (hits.destroyedEnemies.isNotEmpty()) pendingEvents += GameEvent.EXPLOSION
 
         // HU-03: impactos enemigo-jugador
         val player = current.player
@@ -225,8 +263,10 @@ class GameManager(
             val bossHits = bossController.applyHits(boss, bullets)
             bullets = bossHits.remainingBullets
             boss = bossHits.boss
+            if (bossHits.hits > 0) pendingEvents += GameEvent.ENEMY_HIT
             if (boss.isDefeated) {
                 bossDefeated = true       // T07
+                pendingEvents += GameEvent.BOSS_DEFEATED
                 defeatedBoss = boss
                 boss = null
                 enemyBullets = emptyList()
@@ -258,6 +298,7 @@ class GameManager(
         if (validHit) {
             lives -= 1
             invulnerableMs = GameConstants.INVULNERABILITY_MS
+            pendingEvents += GameEvent.PLAYER_HIT
         }
 
         // HU-08: las mejoras caen; algunos enemigos destruidos sueltan una nueva
@@ -272,6 +313,7 @@ class GameManager(
             emptyList()
         }
         val powerUps = fallingPowerUps - collected.toSet()
+        if (collected.isNotEmpty()) pendingEvents += GameEvent.POWER_UP
         for (powerUp in collected) {
             if (powerUp.type == PowerUpType.EXTRA_LIFE) {
                 lives = (lives + 1).coerceAtMost(GameConstants.MAX_LIVES)
@@ -319,10 +361,12 @@ class GameManager(
                     bossFight = true
                     boss = bossController.spawn(current.canvasWidth)
                     bossWarningMs = GameConstants.BOSS_WARNING_MS
+                    pendingEvents += GameEvent.BOSS_APPEARS
                 }
             } else {
                 level += 1
                 levelBannerMs = GameConstants.LEVEL_BANNER_MS
+                pendingEvents += GameEvent.LEVEL_UP
             }
         }
 
@@ -332,6 +376,9 @@ class GameManager(
             levelsCompleted || bossDefeated -> GameStatus.VICTORY
             else -> GameStatus.PLAYING
         }
+
+        if (status == GameStatus.GAME_OVER) pendingEvents += GameEvent.GAME_OVER
+        if (status == GameStatus.VICTORY) pendingEvents += GameEvent.VICTORY
 
         // HU-05: registro del resultado al terminar
         if (status != GameStatus.PLAYING) {
@@ -356,6 +403,7 @@ class GameManager(
             score = score,
             level = level,
             levelBannerMs = levelBannerMs,
+            muzzleFlashMs = (state.muzzleFlashMs - elapsedMs).coerceAtLeast(0L),
             status = status
         )
     }
@@ -376,6 +424,7 @@ class GameManager(
             player = if (current.isReady) initialPlayer(current.canvasWidth, current.canvasHeight) else null,
             bulletSpeed = current.bulletSpeed,
             autoFire = current.autoFire,
+            stars = current.stars,
             // El marcador vuelve a 0, pero el récord y la clasificación se conservan.
             score = scoreController.resetForNewGame(current.score),
             status = current.status
@@ -413,4 +462,8 @@ class GameManager(
         centerX = enemy.x + enemy.width / 2f,
         centerY = enemy.y + enemy.height / 2f
     )
+
+    companion object {
+        private const val MAX_PENDING_EVENTS = 200
+    }
 }

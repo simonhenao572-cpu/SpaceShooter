@@ -36,6 +36,10 @@ data class GameState(
     /** Tiempo restante del aviso "¡JEFE FINAL!". */
     val bossWarningMs: Long = 0L,
     val bossDefeated: Boolean = false,
+    /** Fondo de estrellas (HU-11 T01). */
+    val stars: List<Star> = emptyList(),
+    /** Destello en la punta de la nave al disparar (HU-11 T02). */
+    val muzzleFlashMs: Long = 0L,
     val status: GameStatus = GameStatus.MENU
 ) {
     /** La nave está protegida justo después de recibir daño (HU-04 T04). */
