@@ -14,7 +14,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import com.example.game3231102.Game.model.Boss
 import com.example.game3231102.Game.model.Bullet
+import com.example.game3231102.Game.model.EnemyBullet
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
@@ -59,6 +61,9 @@ fun GameCanvas(
         // Escudo activo (HU-08)
         if (state.hasEffect(PowerUpType.SHIELD)) state.player?.let { drawShield(it) }
         state.powerUps.forEach { drawPowerUp(it) }
+        // Jefe final y sus disparos (HU-09)
+        state.boss?.let { drawBoss(it) }
+        state.enemyBullets.forEach { drawEnemyBullet(it) }
         state.enemies.forEach { drawEnemy(it) }
         state.bullets.forEach { drawBullet(it) }
         state.explosions.forEach { drawExplosion(it) }
@@ -138,5 +143,51 @@ private fun DrawScope.drawShield(player: Player) {
         color = Color(0xFF2979FF).copy(alpha = 0.35f),
         radius = player.width * 0.85f,
         center = Offset(player.x + player.width / 2f, player.y + player.height / 2f)
+    )
+}
+
+/** Jefe: cuerpo que cambia de color por fase, núcleo (punto débil) y barra de vida (HU-09). */
+private fun DrawScope.drawBoss(boss: Boss) {
+    val bodyColor = when (boss.phase) {
+        1 -> Color(0xFF7B1FA2)
+        2 -> Color(0xFFD84315)
+        else -> Color(0xFFB71C1C)
+    }
+    // Alas
+    val wings = Path().apply {
+        moveTo(boss.x, boss.y + boss.height * 0.3f)
+        lineTo(boss.x + boss.width, boss.y + boss.height * 0.3f)
+        lineTo(boss.x + boss.width * 0.8f, boss.y + boss.height)
+        lineTo(boss.x + boss.width * 0.2f, boss.y + boss.height)
+        close()
+    }
+    drawPath(path = wings, color = bodyColor)
+    drawRect(
+        color = bodyColor.copy(alpha = 0.8f),
+        topLeft = Offset(boss.x + boss.width * 0.25f, boss.y),
+        size = Size(boss.width * 0.5f, boss.height * 0.6f)
+    )
+    // Punto débil: núcleo amarillo
+    val core = boss.weakPoint
+    drawCircle(
+        color = Color.Yellow,
+        radius = core.width / 2f,
+        center = Offset(core.x + core.width / 2f, core.y + core.height / 2f)
+    )
+    // Barra de vida independiente (T03)
+    val barTop = (boss.y - 18f).coerceAtLeast(4f)
+    drawRect(color = Color.DarkGray, topLeft = Offset(boss.x, barTop), size = Size(boss.width, 10f))
+    drawRect(
+        color = when (boss.phase) { 1 -> Color.Green; 2 -> Color.Yellow; else -> Color.Red },
+        topLeft = Offset(boss.x, barTop),
+        size = Size(boss.width * boss.healthRatio, 10f)
+    )
+}
+
+private fun DrawScope.drawEnemyBullet(bullet: EnemyBullet) {
+    drawCircle(
+        color = Color(0xFFFF1744),
+        radius = bullet.width / 2f,
+        center = Offset(bullet.x + bullet.width / 2f, bullet.y + bullet.height / 2f)
     )
 }

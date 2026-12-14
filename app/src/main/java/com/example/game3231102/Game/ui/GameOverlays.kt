@@ -42,7 +42,7 @@ fun GameOverlay(
         GameStatus.MENU -> OverlayPanel(
             title = "SPACE SHOOTER",
             titleColor = Color.Cyan,
-            message = "Supera ${levelCount} niveles para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
+            message = "Supera ${levelCount} niveles y derrota\nal jefe final para ganar.\nTienes ${GameConstants.INITIAL_LIVES} vidas.",
             ranking = state.score.ranking,
             primaryText = "JUGAR",
             onPrimary = onStart,
@@ -150,7 +150,8 @@ private fun finalMessage(state: GameState): String {
         "Nivel alcanzado: ${state.level}\n" +
         "Enemigos destruidos: ${state.enemiesDestroyed}\n" +
         "Récord: ${score.best}"
-    return if (score.isNewRecord) "$base\n¡NUEVO RÉCORD!" else base
+    val withBoss = if (state.bossDefeated) "$base\n¡Derrotaste al jefe final! (+1000)" else base
+    return if (score.isNewRecord) "$withBoss\n¡NUEVO RÉCORD!" else withBoss
 }
 
 /** Tabla de mejores puntuaciones (HU-05 T07). */

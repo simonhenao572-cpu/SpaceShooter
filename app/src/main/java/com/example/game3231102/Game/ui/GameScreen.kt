@@ -85,8 +85,29 @@ fun GameScreen(
                 }
             }
             // Menú, pausa, Game Over y victoria (HU-04 T08 y T09)
+            // Aviso de aparición del jefe (HU-09 T09)
+            if (state.status == GameStatus.PLAYING && state.bossWarningMs > 0L) {
+                Text(
+                    text = "¡JEFE FINAL!",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.Red,
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            // Vida del jefe en texto (HU-09 T03)
+            state.boss?.let { boss ->
+                Text(
+                    text = "JEFE  ${boss.health}/${boss.maxHealth}  ·  Fase ${boss.phase}",
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 56.dp, end = 8.dp),
+                    color = Color.Red,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             // Aviso de nivel (HU-07 T06)
-            if (state.status == GameStatus.PLAYING && state.levelBannerMs > 0L) {
+            if (state.status == GameStatus.PLAYING && state.levelBannerMs > 0L && state.bossWarningMs == 0L) {
                 Text(
                     text = "NIVEL ${state.level}",
                     modifier = Modifier.align(Alignment.Center),

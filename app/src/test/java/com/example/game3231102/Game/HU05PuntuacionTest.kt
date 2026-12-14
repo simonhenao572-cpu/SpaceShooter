@@ -81,7 +81,8 @@ class HU05PuntuacionTest {
     fun losPuntosSeVenEnTiempoRealYSeGuardanAlGanar() {
         // Desde la HU-06 hay varios tipos; aquí se usan solo básicos para que sea predecible.
         val manager = GameManager(
-            enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1)))
+            enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1))),
+            bossController = null // desde la HU-09: sin jefe, se gana al superar el último nivel
         )
         manager.onCanvasSizeChanged(1080f, 1920f)
         manager.startGame()

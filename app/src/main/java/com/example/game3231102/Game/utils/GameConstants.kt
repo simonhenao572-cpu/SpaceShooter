@@ -42,6 +42,9 @@ object GameConstants {
     // Niveles (HU-07): la configuración de cada nivel está en LevelManager
     const val LEVEL_BANNER_MS = 2000L
 
+    // Jefe final (HU-09)
+    const val BOSS_WARNING_MS = 2500L
+
     // Puntuación (HU-05)
     const val RANKING_SIZE = 5
 }

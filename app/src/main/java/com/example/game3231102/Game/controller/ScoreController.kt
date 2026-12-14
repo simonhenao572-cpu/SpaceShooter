@@ -18,6 +18,9 @@ class ScoreController(
         return score.copy(current = score.current + destroyed.sumOf { it.points })
     }
 
+    /** Suma puntos extra, por ejemplo la recompensa del jefe (HU-09 T08). */
+    fun addBonus(score: Score, points: Int): Score = score.copy(current = score.current + points)
+
     /**
      * Registra la puntuación final de una partida (T05), actualiza el récord (T06)
      * y la tabla de clasificación (T07).

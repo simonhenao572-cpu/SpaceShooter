@@ -28,6 +28,14 @@ data class GameState(
     val level: Int = 1,
     /** Tiempo restante del aviso "NIVEL X" en pantalla (HU-07 T06). */
     val levelBannerMs: Long = 0L,
+    /** Jefe final en pantalla (HU-09) y sus proyectiles. */
+    val boss: Boss? = null,
+    val enemyBullets: List<EnemyBullet> = emptyList(),
+    /** true desde que aparece el jefe hasta que termina la partida. */
+    val bossFight: Boolean = false,
+    /** Tiempo restante del aviso "¡JEFE FINAL!". */
+    val bossWarningMs: Long = 0L,
+    val bossDefeated: Boolean = false,
     val status: GameStatus = GameStatus.MENU
 ) {
     /** La nave está protegida justo después de recibir daño (HU-04 T04). */

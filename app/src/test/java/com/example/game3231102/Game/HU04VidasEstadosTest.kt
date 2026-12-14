@@ -42,7 +42,8 @@ class HU04VidasEstadosTest {
      * perseguidores que buscan la nave y harían las pruebas de vidas impredecibles.
      */
     private fun nuevaPartida(): GameManager = GameManager(
-        enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1)))
+        enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1))),
+        bossController = null // desde la HU-09: sin jefe, se gana al superar el último nivel
     ).apply {
         onCanvasSizeChanged(width, height)
         startGame()

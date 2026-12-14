@@ -65,7 +65,8 @@ class HU07NivelesTest {
     @Test
     fun laPartidaAvanzaDeNivelYGanaAlFinal() {
         val manager = GameManager(
-            enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1)))
+            enemyController = EnemyController(EnemyFactory(spawnTable = mapOf(EnemyType.BASIC to 1))),
+            bossController = null // el jefe se prueba en la HU-09
         )
         manager.onCanvasSizeChanged(1080f, 1920f)
         manager.startGame()

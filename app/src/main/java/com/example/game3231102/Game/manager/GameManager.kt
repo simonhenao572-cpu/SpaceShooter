@@ -3,6 +3,7 @@ package com.example.game3231102.Game.manager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.game3231102.Game.controller.BossController
 import com.example.game3231102.Game.controller.BulletController
 import com.example.game3231102.Game.controller.CollisionController
 import com.example.game3231102.Game.controller.EnemyController
@@ -31,7 +32,9 @@ class GameManager(
     private val collisionController: CollisionController = CollisionController(),
     private val scoreController: ScoreController = ScoreController(),
     val levelManager: LevelManager = LevelManager(),
-    private val powerUpController: PowerUpController = PowerUpController()
+    private val powerUpController: PowerUpController = PowerUpController(),
+    /** HU-09: si es null no hay jefe y se gana al superar el último nivel. */
+    private val bossController: BossController? = BossController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -197,6 +200,42 @@ class GameManager(
         }
         var enemies = hits.remainingEnemies - enemiesOnPlayer.toSet()
 
+        // HU-09: jefe final. Recibe los proyectiles que no tocaron enemigos.
+        var bullets = hits.remainingBullets
+        var boss = current.boss
+        var enemyBullets = if (bossController != null) {
+            current.enemyBullets
+                .map { bossController.moveBullet(it) }
+                .filterNot { bossController.isOutOfScreen(it, current.canvasWidth, current.canvasHeight) }
+        } else {
+            emptyList()
+        }
+        var bossDefeated = false
+        var defeatedBoss: com.example.game3231102.Game.model.Boss? = null
+        if (boss != null && bossController != null) {
+            val bossHits = bossController.applyHits(boss, bullets)
+            bullets = bossHits.remainingBullets
+            boss = bossHits.boss
+            if (boss.isDefeated) {
+                bossDefeated = true       // T07
+                defeatedBoss = boss
+                boss = null
+                enemyBullets = emptyList()
+            } else {
+                val bossUpdate = bossController.update(boss, current.canvasWidth, player, elapsedMs)
+                boss = bossUpdate.boss
+                enemyBullets = enemyBullets + bossUpdate.newBullets
+            }
+        }
+        // Proyectiles del jefe o el cuerpo del jefe que tocan la nave
+        val enemyBulletsOnPlayer = if (player != null) {
+            enemyBullets.filter { collisionController.intersects(it, player) }
+        } else {
+            emptyList()
+        }
+        enemyBullets = enemyBullets - enemyBulletsOnPlayer.toSet()
+        val bossTouchesPlayer = boss != null && player != null && collisionController.intersects(boss, player)
+
         // HU-04: vidas e invulnerabilidad.
         // Aunque varios enemigos toquen la nave en el mismo frame se pierde UNA vida,
         // y durante la invulnerabilidad no se pierden más.
@@ -205,7 +244,8 @@ class GameManager(
         // HU-08: los efectos activos pierden tiempo; con escudo no se pierden vidas
         var effects = powerUpController.tick(current.activeEffects, elapsedMs)
         val hasShield = effects.containsKey(PowerUpType.SHIELD)
-        val validHit = enemiesOnPlayer.isNotEmpty() && invulnerableMs == 0L && !hasShield
+        val touched = enemiesOnPlayer.isNotEmpty() || enemyBulletsOnPlayer.isNotEmpty() || bossTouchesPlayer
+        val validHit = touched && invulnerableMs == 0L && !hasShield
         if (validHit) {
             lives -= 1
             invulnerableMs = GameConstants.INVULNERABILITY_MS
@@ -235,12 +275,15 @@ class GameManager(
         val explosions = current.explosions
             .map { it.copy(ageMs = it.ageMs + elapsedMs) }
             .filterNot { it.isFinished } +
-            (hits.destroyedEnemies + enemiesOnPlayer).map { explosionAt(it) }
+            (hits.destroyedEnemies + enemiesOnPlayer).map { explosionAt(it) } +
+            (defeatedBoss?.let { bossExplosions(it) } ?: emptyList())
 
         // HU-07: la frecuencia y el tipo de enemigos dependen del nivel
         val levelConfig = levelManager.levelConfig(current.level)
         timeSinceLastSpawnMs += elapsedMs
-        if (timeSinceLastSpawnMs >= levelConfig.spawnIntervalMs) {
+        // Durante la pelea con el jefe no aparecen enemigos normales
+        val bossFightActive = current.bossFight
+        if (!bossFightActive && timeSinceLastSpawnMs >= levelConfig.spawnIntervalMs) {
             timeSinceLastSpawnMs = 0L
             enemies = enemies + enemyController.createEnemy(current.canvasWidth, levelConfig)
         }
@@ -249,14 +292,25 @@ class GameManager(
 
         // HU-05: puntos por enemigo destruido
         var score = scoreController.addPointsFor(current.score, hits.destroyedEnemies)
+        // HU-09 T08: recompensa por derrotar al jefe
+        if (bossDefeated) score = scoreController.addBonus(score, BossController.REWARD_POINTS)
 
         // HU-07: avance de nivel
         var level = current.level
         var levelBannerMs = (current.levelBannerMs - elapsedMs).coerceAtLeast(0L)
         var levelsCompleted = false
-        if (lives > 0 && levelManager.isLevelCompleted(level, score.current)) {
+        var bossFight = current.bossFight
+        var bossWarningMs = (current.bossWarningMs - elapsedMs).coerceAtLeast(0L)
+        if (lives > 0 && !bossFight && levelManager.isLevelCompleted(level, score.current)) {
             if (levelManager.isLastLevel(level)) {
-                levelsCompleted = true
+                if (bossController == null) {
+                    levelsCompleted = true
+                } else {
+                    // HU-09 T09: al superar el último nivel aparece el jefe con un aviso
+                    bossFight = true
+                    boss = bossController.spawn(current.canvasWidth)
+                    bossWarningMs = GameConstants.BOSS_WARNING_MS
+                }
             } else {
                 level += 1
                 levelBannerMs = GameConstants.LEVEL_BANNER_MS
@@ -266,7 +320,7 @@ class GameManager(
         // HU-04 T05 y T09: derrota y victoria (ganar = superar el último nivel)
         val status = when {
             lives <= 0 -> GameStatus.GAME_OVER
-            levelsCompleted -> GameStatus.VICTORY
+            levelsCompleted || bossDefeated -> GameStatus.VICTORY
             else -> GameStatus.PLAYING
         }
 
@@ -277,8 +331,13 @@ class GameManager(
 
         state = current.copy(
             enemies = enemies,
-            bullets = hits.remainingBullets,
+            bullets = bullets,
             explosions = explosions,
+            boss = boss,
+            enemyBullets = enemyBullets,
+            bossFight = bossFight,
+            bossWarningMs = bossWarningMs,
+            bossDefeated = current.bossDefeated || bossDefeated,
             powerUps = powerUps,
             activeEffects = effects,
             enemiesDestroyed = enemiesDestroyed,
@@ -332,6 +391,14 @@ class GameManager(
             canvasHeight = height
         )
     }
+
+    /** Varias explosiones repartidas sobre el jefe derrotado. */
+    private fun bossExplosions(boss: com.example.game3231102.Game.model.Boss): List<Explosion> =
+        listOf(0.2f, 0.5f, 0.8f).flatMap { fx ->
+            listOf(0.3f, 0.7f).map { fy ->
+                Explosion(boss.x + boss.width * fx, boss.y + boss.height * fy, durationMs = 900L)
+            }
+        }
 
     private fun explosionAt(enemy: Enemy): Explosion = Explosion(
         centerX = enemy.x + enemy.width / 2f,
