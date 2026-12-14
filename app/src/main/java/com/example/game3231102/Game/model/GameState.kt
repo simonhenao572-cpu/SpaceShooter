@@ -14,6 +14,10 @@ data class GameState(
     val enemies: List<Enemy> = emptyList(),
     val bullets: List<Bullet> = emptyList(),
     val explosions: List<Explosion> = emptyList(),
+    /** Mejoras que están cayendo (HU-08). */
+    val powerUps: List<PowerUp> = emptyList(),
+    /** Efectos activos y milisegundos que les quedan (HU-08). */
+    val activeEffects: Map<PowerUpType, Long> = emptyMap(),
     val enemiesDestroyed: Int = 0,
     val playerHits: Int = 0,
     val bulletSpeed: Float = GameConstants.BULLET_SPEED,
@@ -28,6 +32,8 @@ data class GameState(
 ) {
     /** La nave está protegida justo después de recibir daño (HU-04 T04). */
     val isInvulnerable: Boolean get() = invulnerableMs > 0L
+
+    fun hasEffect(type: PowerUpType): Boolean = activeEffects.containsKey(type)
 
     /** El área de juego ya tiene tamaño cuando el Canvas se midió. */
     val isReady: Boolean get() = canvasWidth > 0f && canvasHeight > 0f

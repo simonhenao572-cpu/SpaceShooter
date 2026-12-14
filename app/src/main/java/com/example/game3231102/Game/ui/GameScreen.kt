@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.game3231102.Game.manager.GameManager
 import com.example.game3231102.Game.model.GameStatus
+import com.example.game3231102.Game.model.PowerUpType
 import com.example.game3231102.Game.utils.GameConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -65,7 +66,8 @@ fun GameScreen(
                 text = "Vidas: ${"♥".repeat(state.lives)}\n" +
                     "Puntos: ${state.score.current}   Récord: ${state.score.best}\n" +
                     "Nivel ${state.level}: ${state.score.current}/" +
-                    "${gameManager.levelManager.levelConfig(state.level).scoreToComplete} pts",
+                    "${gameManager.levelManager.levelConfig(state.level).scoreToComplete} pts" +
+                    activeEffectsText(state.activeEffects),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = 24.dp),
@@ -129,5 +131,13 @@ fun GameScreen(
                 Text("DISPARAR")
             }
         }
+    }
+}
+
+/** Mejoras activas con su tiempo restante, para el HUD (HU-08 T07). */
+private fun activeEffectsText(effects: Map<PowerUpType, Long>): String {
+    if (effects.isEmpty()) return ""
+    return "\nMejoras: " + effects.entries.joinToString("  ") { (type, ms) ->
+        "${type.label} ${(ms + 999) / 1000}s"
     }
 }

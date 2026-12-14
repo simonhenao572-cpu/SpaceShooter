@@ -17,6 +17,17 @@ class BulletController {
         )
     }
 
+    /**
+     * Crea los proyectiles de un disparo. Con disparo doble (HU-08) salen dos,
+     * uno a cada lado de la punta de la nave.
+     */
+    fun createShot(player: Player, speed: Float, doubleShot: Boolean): List<Bullet> {
+        val center = createBullet(player, speed)
+        if (!doubleShot) return listOf(center)
+        val offset = player.width / 3f
+        return listOf(center.copy(x = center.x - offset), center.copy(x = center.x + offset))
+    }
+
     /** Mueve el proyectil hacia arriba según su velocidad. */
     fun moveBullet(bullet: Bullet): Bullet {
         return bullet.copy(y = bullet.y - bullet.speed)

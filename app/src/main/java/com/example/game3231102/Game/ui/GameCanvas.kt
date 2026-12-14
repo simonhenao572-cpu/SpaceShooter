@@ -19,6 +19,9 @@ import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.Player
+import com.example.game3231102.Game.model.PowerUp
+import com.example.game3231102.Game.model.PowerUpType
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.example.game3231102.Game.utils.GameConstants
 
 /**
@@ -53,6 +56,9 @@ fun GameCanvas(
         val blinkOff = state.isInvulnerable &&
             (state.invulnerableMs / GameConstants.INVULNERABILITY_BLINK_MS) % 2L == 0L
         state.player?.let { if (!blinkOff) drawPlayer(it) }
+        // Escudo activo (HU-08)
+        if (state.hasEffect(PowerUpType.SHIELD)) state.player?.let { drawShield(it) }
+        state.powerUps.forEach { drawPowerUp(it) }
         state.enemies.forEach { drawEnemy(it) }
         state.bullets.forEach { drawBullet(it) }
         state.explosions.forEach { drawExplosion(it) }
@@ -114,5 +120,23 @@ private fun DrawScope.drawExplosion(explosion: Explosion) {
         color = Color.Yellow.copy(alpha = alpha),
         radius = radius * 0.5f,
         center = Offset(explosion.centerX, explosion.centerY)
+    )
+}
+
+/** Mejora que cae: círculo de color con borde blanco (HU-08 T04). */
+private fun DrawScope.drawPowerUp(powerUp: PowerUp) {
+    val center = Offset(powerUp.x + powerUp.width / 2f, powerUp.y + powerUp.height / 2f)
+    val radius = powerUp.width / 2f
+    drawCircle(color = Color(powerUp.type.color), radius = radius, center = center)
+    drawCircle(color = Color.White, radius = radius, center = center, style = Stroke(width = 3f))
+    drawCircle(color = Color.White, radius = radius * 0.3f, center = center)
+}
+
+/** Burbuja azul alrededor de la nave mientras dura el escudo. */
+private fun DrawScope.drawShield(player: Player) {
+    drawCircle(
+        color = Color(0xFF2979FF).copy(alpha = 0.35f),
+        radius = player.width * 0.85f,
+        center = Offset(player.x + player.width / 2f, player.y + player.height / 2f)
     )
 }

@@ -7,12 +7,14 @@ import com.example.game3231102.Game.controller.BulletController
 import com.example.game3231102.Game.controller.CollisionController
 import com.example.game3231102.Game.controller.EnemyController
 import com.example.game3231102.Game.controller.PlayerController
+import com.example.game3231102.Game.controller.PowerUpController
 import com.example.game3231102.Game.controller.ScoreController
 import com.example.game3231102.Game.model.Enemy
 import com.example.game3231102.Game.model.Explosion
 import com.example.game3231102.Game.model.GameState
 import com.example.game3231102.Game.model.GameStatus
 import com.example.game3231102.Game.model.Player
+import com.example.game3231102.Game.model.PowerUpType
 import com.example.game3231102.Game.utils.GameConstants
 
 /**
@@ -28,7 +30,8 @@ class GameManager(
     private val bulletController: BulletController = BulletController(),
     private val collisionController: CollisionController = CollisionController(),
     private val scoreController: ScoreController = ScoreController(),
-    val levelManager: LevelManager = LevelManager()
+    val levelManager: LevelManager = LevelManager(),
+    private val powerUpController: PowerUpController = PowerUpController()
 ) {
     /** Estado observable: cuando cambia, Compose redibuja la pantalla. */
     var state by mutableStateOf(GameState())
@@ -86,12 +89,16 @@ class GameManager(
         val current = state
         if (current.status != GameStatus.PLAYING || !current.isReady) return false
         val player = current.player ?: return false
-        if (timeSinceLastShotMs < GameConstants.FIRE_COOLDOWN_MS) return false
+        if (timeSinceLastShotMs < fireCooldownMs(current)) return false
 
         timeSinceLastShotMs = 0L
-        state = current.copy(
-            bullets = current.bullets + bulletController.createBullet(player, current.bulletSpeed)
+        // HU-08: con disparo doble salen dos proyectiles
+        val shot = bulletController.createShot(
+            player = player,
+            speed = current.bulletSpeed,
+            doubleShot = current.hasEffect(PowerUpType.DOUBLE_SHOT)
         )
+        state = current.copy(bullets = current.bullets + shot)
         return true
     }
 
@@ -163,7 +170,7 @@ class GameManager(
         timeSinceLastShotMs += elapsedMs
         if (state.autoFire) {
             timeSinceLastAutoShotMs += elapsedMs
-            if (timeSinceLastAutoShotMs >= GameConstants.AUTO_FIRE_INTERVAL_MS && shoot()) {
+            if (timeSinceLastAutoShotMs >= autoFireIntervalMs(state) && shoot()) {
                 timeSinceLastAutoShotMs = 0L
             }
         }
@@ -195,10 +202,33 @@ class GameManager(
         // y durante la invulnerabilidad no se pierden más.
         var invulnerableMs = (current.invulnerableMs - elapsedMs).coerceAtLeast(0L)
         var lives = current.lives
-        val validHit = enemiesOnPlayer.isNotEmpty() && invulnerableMs == 0L
+        // HU-08: los efectos activos pierden tiempo; con escudo no se pierden vidas
+        var effects = powerUpController.tick(current.activeEffects, elapsedMs)
+        val hasShield = effects.containsKey(PowerUpType.SHIELD)
+        val validHit = enemiesOnPlayer.isNotEmpty() && invulnerableMs == 0L && !hasShield
         if (validHit) {
             lives -= 1
             invulnerableMs = GameConstants.INVULNERABILITY_MS
+        }
+
+        // HU-08: las mejoras caen; algunos enemigos destruidos sueltan una nueva
+        val fallingPowerUps = current.powerUps
+            .map { powerUpController.move(it) }
+            .filterNot { powerUpController.isOutOfScreen(it, current.canvasHeight) } +
+            hits.destroyedEnemies.mapNotNull { powerUpController.maybeDrop(it, current.canvasWidth) }
+        // La nave recoge las que toca (T05) y se aplica su efecto (T06)
+        val collected = if (player != null) {
+            fallingPowerUps.filter { collisionController.intersects(it, player) }
+        } else {
+            emptyList()
+        }
+        val powerUps = fallingPowerUps - collected.toSet()
+        for (powerUp in collected) {
+            if (powerUp.type == PowerUpType.EXTRA_LIFE) {
+                lives = (lives + 1).coerceAtMost(GameConstants.MAX_LIVES)
+            } else {
+                effects = powerUpController.activate(effects, powerUp.type)
+            }
         }
 
         // Explosiones: envejecen, se quitan las terminadas y se agregan las nuevas.
@@ -249,6 +279,8 @@ class GameManager(
             enemies = enemies,
             bullets = hits.remainingBullets,
             explosions = explosions,
+            powerUps = powerUps,
+            activeEffects = effects,
             enemiesDestroyed = enemiesDestroyed,
             playerHits = current.playerHits + if (validHit) 1 else 0,
             lives = lives.coerceAtLeast(0),
@@ -281,6 +313,13 @@ class GameManager(
             status = current.status
         )
     }
+
+    /** HU-08: con disparo rápido el tiempo entre disparos se reduce a la mitad. */
+    private fun fireCooldownMs(s: GameState): Long =
+        if (s.hasEffect(PowerUpType.RAPID_FIRE)) GameConstants.FIRE_COOLDOWN_MS / 2 else GameConstants.FIRE_COOLDOWN_MS
+
+    private fun autoFireIntervalMs(s: GameState): Long =
+        if (s.hasEffect(PowerUpType.RAPID_FIRE)) GameConstants.AUTO_FIRE_INTERVAL_MS / 2 else GameConstants.AUTO_FIRE_INTERVAL_MS
 
     /** Nave centrada en la parte inferior. */
     private fun initialPlayer(width: Float, height: Float): Player {

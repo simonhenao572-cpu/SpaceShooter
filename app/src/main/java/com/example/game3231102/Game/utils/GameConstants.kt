@@ -35,6 +35,7 @@ object GameConstants {
 
     // Partida (HU-04)
     const val INITIAL_LIVES = 3
+    const val MAX_LIVES = 5
     const val INVULNERABILITY_MS = 1500L
     const val INVULNERABILITY_BLINK_MS = 100L
 
